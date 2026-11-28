@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.29.1
+
+### Features
+
+- [#473](https://github.com/jyje/hermes-agent-helm/pull/473) [`012186f`](https://github.com/jyje/hermes-agent-helm/commit/012186f5cbfdd5705dcbc0bdcaec68c88c4dea80) - Feature(openrouter): Free model in the OpenRouter example
+
+  Use the free `nvidia/nemotron-3.5-super-vl:free` route instead of `openai/gpt-4o-mini` in the OpenRouter overlay and its Argo CD example, so the example costs nothing to try. The guide explains free-route rate limits, points to a paid route for steady use, and notes that an existing release keeps its persisted model.
+
+### Fixes
+
+- [#471](https://github.com/jyje/hermes-agent-helm/pull/471) [`6e3bcd2`](https://github.com/jyje/hermes-agent-helm/commit/6e3bcd2d021677fc3a95684bb9041d0484177b63) - Fix(team): Replace the retired GLM 5.2 model in the NIM team examples
+
+  Use `nvidia/nemotron-3-ultra-550b-a55b` in the Discord and Telegram team leader and member overlays, because NVIDIA NIM retired `z-ai/glm-5.2` on 2026-08-21. Existing teams keep the model stored on each agent's volume; the team guide explains how to update it.
+
+- [#472](https://github.com/jyje/hermes-agent-helm/pull/472) [`bd2405e`](https://github.com/jyje/hermes-agent-helm/commit/bd2405e50281d1c9e3189865f509c1232f907fc6) - Fix(upstage): Use Solar Mini 4.5 in the Upstage example
+
+  Use `solar-mini-4-5-preview` instead of `solar-pro3` in the Upstage overlay and its Argo CD example. Solar Mini 4.5 passed a chat turn and a tool call round trip; the guide notes that it is a preview ID and that an existing release keeps its persisted model.
+
 ## 1.29.0
 
 ### Dependencies
