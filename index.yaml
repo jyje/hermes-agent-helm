@@ -5,6 +5,40 @@ entries:
       artifacthub.io/category: ai-machine-learning
       artifacthub.io/changes: |
         - kind: "fixed"
+          description: "Fix(copilot): Use MAI Code 2 Flash in the GitHub Copilot example Use `mai-code-2-flash` instead of `gpt-4o` in the Copilot overlay and its Argo CD example. I..."
+      artifacthub.io/license: MIT
+    apiVersion: v2
+    appVersion: v0.23.5
+    created: "2026-11-28T20:02:57.298253695Z"
+    description: "\U0001F469\U0001F3FB\U0001F4BB Hermes Agent on Kubernetes - sign
+      in with Codex/Copilot, run agent teams, stay lightweight.  Run [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+      - a multi-provider LLM agent framework - on Kubernetes. Configure any provider
+      Hermes supports (OpenAI, Anthropic, Gemini, OpenRouter, NVIDIA, or any OpenAI-compatible
+      proxy such as LiteLLM/vLLM) entirely via values.yaml, with a built-in helm test
+      health check. "
+    digest: f9c098f131fe11cec5b3eb413b8a4c62d358f439930e24c6fd210f97f9c3a2c8
+    home: https://github.com/jyje/hermes-agent-helm
+    icon: https://hermes-agent.nousresearch.com/docs/img/logo.png
+    keywords:
+    - hermes
+    - agent
+    - llm
+    - openai-compatible
+    maintainers:
+    - email: jyjeon@outlook.com
+      name: jyje
+    name: hermes-agent
+    sources:
+    - https://github.com/jyje/hermes-agent-helm
+    - https://github.com/NousResearch/hermes-agent
+    type: application
+    urls:
+    - https://jyje.github.io/hermes-agent-helm/hermes-agent-1.29.2.tgz
+    version: 1.29.2
+  - annotations:
+      artifacthub.io/category: ai-machine-learning
+      artifacthub.io/changes: |
+        - kind: "fixed"
           description: "Fix(team): Replace the retired GLM 5.2 model in the NIM team examples Use `nvidia/nemotron-3-ultra-550b-a55b` in the Discord and Telegram team leader and mem..."
         - kind: "fixed"
           description: "Feature(openrouter): Free model in the OpenRouter example Use the free `nvidia/nemotron-3.5-super-vl:free` route instead of `openai/gpt-4o-mini` in the OpenR..."
@@ -2143,4 +2177,4 @@ entries:
     urls:
     - https://jyje.github.io/hermes-agent-helm/hermes-agent-0.1.1.tgz
     version: 0.1.1
-generated: "2026-11-28T14:25:41.830371993Z"
+generated: "2026-11-28T20:02:57.292358817Z"
