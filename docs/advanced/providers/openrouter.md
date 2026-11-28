@@ -58,6 +58,15 @@ Prefer the static `OPENROUTER_API_KEY` Secret for anything that must be reproduc
 
 Use a provider/model name from the OpenRouter catalog.
 
+The overlay uses the free route `nvidia/nemotron-3.5-super-vl:free`, so trying
+it costs nothing. Free routes are rate-limited and OpenRouter can withdraw
+them. For steady use, pick a paid route such as `openai/gpt-6-luna`, and
+check that the route you choose lists tool support.
+
+On an existing release, the default `bootstrap.overwrite: false` keeps the
+PVC's `config.yaml`, so upgrading the overlay does not change a persisted
+model. Update `model.default` through Hermes or by editing that file.
+
 [Open Raw YAML](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-openrouter.yaml)
 
 ## Complete overlay
