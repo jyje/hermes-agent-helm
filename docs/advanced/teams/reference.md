@@ -364,6 +364,13 @@ helm upgrade --install hermes-march ./charts/hermes-agent \
   --set-string env.DISCORD_BOT_TOKEN='<march-bot-token>' --wait
 ```
 
+The team overlays use `nvidia/nemotron-3-ultra-550b-a55b` on NVIDIA NIM. The
+earlier `z-ai/glm-5.2` reached end of life on NIM on 2026-08-21 and now returns
+HTTP 410. On an existing team, the default `bootstrap.overwrite: false` keeps
+each agent's `config.yaml` on its PVC, so upgrading the overlay does not
+change the model. Set `model.default` in each agent's `config.yaml` (or through
+Hermes) for the leader and every member.
+
 Replace the channel, allowed-human, and bot IDs in the values files as well.
 Declarative users can use
 [`examples/argocd/hermes-team.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/examples/argocd/hermes-team.yaml): one
