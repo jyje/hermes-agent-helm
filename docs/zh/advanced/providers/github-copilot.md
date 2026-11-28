@@ -39,6 +39,32 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 
 在 GitHub 上批准 Pod 首次启动日志或 Discord 提示中显示的设备代码。
 
+## 模型
+
+覆盖文件使用 `mai-code-2-flash`（MAI Code 2 Flash）。2026-11-29 使用 Hermes `v0.23.5` 和
+Copilot Pro 账号验证了一轮对话和一次 terminal 工具调用。没有调用其他模型，也没有在
+Copilot Free 上验证。
+
+同一账号的模型列表返回 55 项，其中 16 项出现在 Hermes 的模型选择列表中。下面是部分条目，
+价格为优惠前每百万输入 / 输出 token 的标价（USD）。
+
+| 模型 ID | 类别 | 价格 | 标注支持 Free |
+| --- | --- | --- | --- |
+| `mai-code-2-flash` | lightweight | 0.10 / 0.50 | 是 |
+| `gpt-6-luna` | lightweight | 0.10 / 0.50 | 是 |
+| `claude-haiku-5.5` | lightweight | 0.10 / 0.50 | 否 |
+| `mai-code-2` | powerful | 1.00 / 5.00 | 否 |
+| `gemini-3.8-flash` | versatile | 0.75 / 3.75 | 否 |
+| `claude-sonnet-5.5` | versatile | 2.00 / 10.00 | 否 |
+
+“标注支持 Free”来自目录信息，不是测试结果，出现在列表中也不保证调用成功。之前示例使用的
+`gpt-4o` 已不在该 Pro 账号的选择列表中。在 Copilot Free 上，2026-11-18 曾通过 Hermes
+`v0.23.2` 得到回复（见 [#447](https://github.com/jyje/hermes-agent-helm/issues/447)）。
+
+要更换模型，请设置 `config.model.default`。在已有的 release 上，默认的
+`bootstrap.overwrite: false` 会保留 PVC 中的 `config.yaml`，因此升级覆盖文件不会改变已保存的
+模型。请通过 Hermes 修改，或直接编辑该文件。
+
 ## 后续启动
 
 令牌保存在持久卷中的 `HERMES_HOME/.env`。下次启动时，初始化容器会通过
@@ -54,7 +80,7 @@ Chart 1.18.0 及更早版本使用 `copilot_internal/v2/token` 进行检查。�
 设置 `auth.deviceFlow.notify: telegram`，并提供 `TELEGRAM_BOT_TOKEN`、
 `TELEGRAM_HOME_CHANNEL` 和 `TELEGRAM_ALLOWED_USERS`，替换 Discord 的对应设置。
 设备代码会发送到 Telegram 聊天。设置 `readyNotify.enabled: true` 后，智能体就绪时也会在同一个聊天中发送通知。
-使用 Copilot Free 账号实测时，登录成功，收到了就绪通知，并通过 `gpt-4o` 得到了回复。
+此前使用 Copilot Free 账号实测时，登录成功，收到了就绪通知，并通过 `gpt-4o` 得到了回复。
 可用模型取决于 GitHub 套餐。
 
 [打开原始 YAML](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-github-copilot.yaml)

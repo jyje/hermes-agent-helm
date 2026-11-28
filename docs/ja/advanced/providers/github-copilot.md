@@ -43,6 +43,32 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 
 初回起動時の Pod ログまたは Discord の通知に表示されるデバイスコードを、GitHub で承認します。
 
+## モデル
+
+オーバーレイは `mai-code-2-flash`（MAI Code 2 Flash）を使います。2026-11-29 に Hermes
+`v0.23.5` と Copilot Pro アカウントで、チャット 1 ターンと terminal ツール呼び出しを確認しました。
+ほかのモデルは呼び出していません。Copilot Free では確認していません。
+
+同じアカウントのモデル一覧は 55 件を返し、そのうち 16 件が Hermes のモデル選択に表示されました。
+一部を示します。価格はプロモーション適用前の、100 万トークンあたりの入力 / 出力の定価（USD）です。
+
+| モデル ID | 区分 | 価格 | Free の表示 |
+| --- | --- | --- | --- |
+| `mai-code-2-flash` | lightweight | 0.10 / 0.50 | あり |
+| `gpt-6-luna` | lightweight | 0.10 / 0.50 | あり |
+| `claude-haiku-5.5` | lightweight | 0.10 / 0.50 | なし |
+| `mai-code-2` | powerful | 1.00 / 5.00 | なし |
+| `gemini-3.8-flash` | versatile | 0.75 / 3.75 | なし |
+| `claude-sonnet-5.5` | versatile | 2.00 / 10.00 | なし |
+
+「Free の表示」はカタログの情報であり、テスト結果ではありません。一覧にあっても呼び出しが成功するとは
+限りません。以前の例のモデル `gpt-4o` は、この Pro アカウントの選択一覧にはもうありません。
+Copilot Free では、2026-11-18 に Hermes `v0.23.2` で応答した記録があります（[#447](https://github.com/jyje/hermes-agent-helm/issues/447)）。
+
+モデルを変えるには `config.model.default` を設定します。既存のリリースでは、既定の
+`bootstrap.overwrite: false` が PVC の `config.yaml` を保持するため、オーバーレイを更新しても
+保存済みのモデルは変わりません。Hermes から変更するか、このファイルを編集してください。
+
 ## 2 回目以降の起動
 
 トークンは永続ボリューム上の `HERMES_HOME/.env` に保存されます。次回の起動時に、
@@ -59,7 +85,7 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 `auth.deviceFlow.notify: telegram` を設定し、Discord 用の値の代わりに
 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_HOME_CHANNEL`、`TELEGRAM_ALLOWED_USERS` を指定します。
 デバイスコードは Telegram チャットに届きます。`readyNotify.enabled: true` にすると、
-エージェントの起動時に同じチャットへ通知が届きます。Copilot Free アカウントでの実機確認では、
+エージェントの起動時に同じチャットへ通知が届きます。以前の Copilot Free アカウントでの実機確認では、
 ログインが完了し、起動通知が届き、`gpt-4o` で応答できました。利用可能なモデルは GitHub のプランに従います。
 
 [元の YAML を開く](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-github-copilot.yaml)

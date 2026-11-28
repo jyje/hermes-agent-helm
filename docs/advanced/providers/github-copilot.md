@@ -38,6 +38,36 @@ When an example requires more than one credential, pass every listed value with 
 
 Approve the device code from the initial pod logs or Discord prompt in GitHub.
 
+## Model
+
+The overlay uses `mai-code-2-flash` (MAI Code 2 Flash). On 2026-11-29, with
+Hermes `v0.23.5` and a Copilot Pro account, it answered a chat turn and ran a
+terminal tool call. No other model was called. It was not checked on Copilot
+Free.
+
+The same account's model list returned 55 entries, 16 of them in the Hermes
+model picker. A selection, with list prices in USD per million input / output
+tokens before any promotion:
+
+| Model ID | Category | Price | Listed for Free |
+| --- | --- | --- | --- |
+| `mai-code-2-flash` | lightweight | 0.10 / 0.50 | yes |
+| `gpt-6-luna` | lightweight | 0.10 / 0.50 | yes |
+| `claude-haiku-5.5` | lightweight | 0.10 / 0.50 | no |
+| `mai-code-2` | powerful | 1.00 / 5.00 | no |
+| `gemini-3.8-flash` | versatile | 0.75 / 3.75 | no |
+| `claude-sonnet-5.5` | versatile | 2.00 / 10.00 | no |
+
+"Listed for Free" is what the catalog reports, not a test result, and a catalog
+entry does not guarantee that a call succeeds. `gpt-4o`, the earlier example
+model, is no longer in the picker for this Pro account. On Copilot Free it
+answered with Hermes `v0.23.2` on 2026-11-18 (see [#447](https://github.com/jyje/hermes-agent-helm/issues/447)).
+
+To change the model, set `config.model.default`. On an existing release, the
+default `bootstrap.overwrite: false` keeps the PVC's `config.yaml`, so
+upgrading the overlay does not change a persisted model. Update it through
+Hermes or by editing that file.
+
 ## Later starts
 
 The token is stored in `HERMES_HOME/.env` on the persistent volume. On a later
@@ -57,7 +87,7 @@ Set `auth.deviceFlow.notify: telegram` and give the release the Telegram bot
 token and home channel (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_HOME_CHANNEL`, and
 `TELEGRAM_ALLOWED_USERS`) in place of the Discord ones. The code then arrives in
 the Telegram chat, and `readyNotify.enabled: true` posts a line there when the
-agent is up. A live check on a Copilot Free account completed the login, posted
+agent is up. An earlier live check on a Copilot Free account completed the login, posted
 the ready message, and answered with `gpt-4o`. Which models work follows your
 GitHub plan.
 
