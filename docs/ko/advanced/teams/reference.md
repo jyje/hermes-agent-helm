@@ -349,6 +349,12 @@ helm upgrade --install hermes-march ./charts/hermes-agent \
   --set-string env.DISCORD_BOT_TOKEN='<march-bot-token>' --wait
 ```
 
+팀 오버레이는 NVIDIA NIM의 `nvidia/nemotron-3-ultra-550b-a55b`를 사용합니다. 이전의
+`z-ai/glm-5.2`는 2026-08-21에 NIM에서 서비스가 종료되어 지금은 HTTP 410을 반환합니다.
+기존 팀은 기본값 `bootstrap.overwrite: false` 때문에 각 에이전트의 `config.yaml`이
+PVC에 그대로 남으므로, 오버레이를 업그레이드해도 모델이 바뀌지 않습니다. 리더와 모든
+멤버의 `config.yaml`에서 `model.default`를 직접(또는 Hermes로) 바꾸세요.
+
 values 파일의 채널 ID, 허용할 사람 ID, 봇 ID도 교체해야 합니다. 선언형 사용자는
 [`examples/argocd/hermes-team.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/examples/argocd/hermes-team.yaml)을
 사용할 수 있습니다. ApplicationSet 하나가 리더와 모든 멤버를 생성합니다. 공통 템플릿에 명단과 공유

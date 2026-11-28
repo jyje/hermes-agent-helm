@@ -33,7 +33,7 @@ fullnameOverride: hermes-august
 config:
   model:
     provider: nvidia
-    default: z-ai/glm-5.2
+    default: nvidia/nemotron-3-ultra-550b-a55b
   terminal:
     backend: local
   display:
