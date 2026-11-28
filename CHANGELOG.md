@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.29.2
+
+### Fixes
+
+- [#475](https://github.com/jyje/hermes-agent-helm/pull/475) [`70832b4`](https://github.com/jyje/hermes-agent-helm/commit/70832b49a36c97ce3421337e5cf4f9ffa00b2835) - Fix(copilot): Use MAI Code 2 Flash in the GitHub Copilot example
+
+  Use `mai-code-2-flash` instead of `gpt-4o` in the Copilot overlay and its Argo CD example. It passed a chat turn and a tool call on Copilot Pro and was not checked on Copilot Free. The guide lists other model IDs from the Pro catalog and notes that an existing release keeps its persisted model.
+
 ## 1.29.1
 
 ### Features
