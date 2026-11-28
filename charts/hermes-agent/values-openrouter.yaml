@@ -12,7 +12,10 @@ config:
   model:
     provider: openrouter
     # OpenRouter model id (vendor/model): see https://openrouter.ai/models.
-    default: openai/gpt-4o-mini
+    # A free (":free") route, so the example costs nothing to try. Free
+    # routes are rate-limited and can be withdrawn; for steady use pick a
+    # paid route such as "openai/gpt-6-luna".
+    default: nvidia/nemotron-3.5-super-vl:free
   terminal:
     backend: local
 

@@ -74,6 +74,15 @@ GitOps처럼 values만으로 재현돼야 하는 환경에는 정적 `OPENROUTER
 
 모델 이름은 OpenRouter 카탈로그에 있는 provider/model 형식으로 지정합니다.
 
+오버레이는 무료 경로 `nvidia/nemotron-3.5-super-vl:free`를 사용하므로 비용 없이
+시험할 수 있습니다. 무료 경로는 rate limit이 있고 OpenRouter가 중단할 수 있습니다.
+꾸준히 쓰려면 `openai/gpt-6-luna` 같은 유료 경로를 고르고, 고른 경로가 tool 지원을
+명시하는지 확인하세요.
+
+기존 릴리스에서는 기본값 `bootstrap.overwrite: false`가 PVC의 `config.yaml`을
+유지하므로, 오버레이를 업그레이드해도 저장된 모델은 바뀌지 않습니다.
+`model.default`는 Hermes에서 바꾸거나 그 파일을 직접 수정하세요.
+
 [원본 YAML 열기](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-openrouter.yaml)
 
 ## 전체 오버레이
