@@ -1,7 +1,7 @@
 # Mirrors charts/hermes-agent/values-upstage.yaml: Upstage Solar's built-in,
 # OpenAI-compatible provider: pointed at Solar Open 2 (Upstage's open-weight
 # 250B-A15B MoE model, https://huggingface.co/upstage/Solar-Open2-250B)
-# instead of the hosted solar-pro3 default. Verified working end-to-end
+# instead of the hosted solar-mini-4-5-preview default. Verified working end-to-end
 # (official Hermes Agent image, live API round trip) in
 # https://github.com/jyje/pilot-upstage-solar-open2/tree/main/02-hermes-agent-solar-open2
 # No bridge, proxy, or custom provider is needed; `upstage` already recognizes
@@ -32,7 +32,7 @@ spec:
             provider: upstage
             # Upstage's open-weight flagship: see the file header for the
             # verified-working evidence. For the hosted/business-tier model
-            # instead, use "solar-pro3" (values-upstage.yaml's default).
+            # instead, use "solar-mini-4-5-preview" (values-upstage.yaml's default).
             default: solar-open2
           terminal:
             backend: local
