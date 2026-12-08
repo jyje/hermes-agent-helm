@@ -889,6 +889,13 @@ container needs root to `chown` across arbitrary storage backends and has no
 non-root option - disable `permissions.enabled` under `restricted` and rely on
 `podSecurityContext.fsGroup` instead, when the storage backend honours it.
 
+On a root-owned private PVC, `fsGroup` can allow writes without changing
+ownership. If Gateway attach reports `unsafe_control_path`, set
+`persistence.subPath: hermes-home` with the hardened overlay. The workload
+UID or group must be able to write to the PVC root. An empty value keeps
+the current layout. Back up and stop an existing release before moving
+its home into the new directory; the chart does not move existing files.
+
 ## Gateway lifecycle: rollouts, shutdown, and drain
 
 As of image `v2026.7.1` the gateway defaults `agent.restart_drain_timeout` to
@@ -1273,10 +1280,11 @@ per example above, each with its `extraEnvFrom`-based secret pattern.
 | networkPolicy.extraEgress | list | Additional raw NetworkPolicy egress rules, appended as-is. | `[]` |
 | networkPolicy.extraIngress | list | Additional raw NetworkPolicy ingress rules, appended as-is. Required    before enabling networkPolicy alongside any exposed listener. | `[]` |
 | nodeSelector | object | Node selector for Pod scheduling. | `{}` |
-| persistence | object | ------------------------------------------------------------------------- | `{"accessModes":["ReadWriteOnce"],"annotations":{},"enabled":true,"existingClaim":"","mountPath":"/opt/data","size":"5Gi","storageClass":""}` |
+| persistence | object | ------------------------------------------------------------------------- | `{"accessModes":["ReadWriteOnce"],"annotations":{},"enabled":true,"existingClaim":"","mountPath":"/opt/data","size":"5Gi","storageClass":"","subPath":""}` |
 | persistence.annotations | object | Annotations to add to the PVC, or to the StatefulSet's volumeClaimTemplate    (for example backup tool hints or `helm.sh/resource-policy: keep`). They are    not applied to `existingClaim`. Kubernetes does not allow changing a    StatefulSet's volumeClaimTemplates, so set them at install time. | `{}` |
 | persistence.existingClaim | string | Use an existing PVC instead of creating a new one. When specified, the chart will use this PVC and skip creating its own. | `""` |
 | persistence.storageClass | string | StorageClass for the volumeClaimTemplate. Empty = cluster default. | `""` |
+| persistence.subPath | string | Optional directory name within the PVC for HERMES_HOME. Requires an explicit non-root workload UID and a writable volume root. Existing data is not moved when this is set or changed. | `""` |
 | podAnnotations | object | Annotations to add to the Pod. | `{}` |
 | podLabels | object | Labels to add to the Pod. | `{}` |
 | podSecurityContext | object | Pod-level securityContext. Left empty by default to stay compatible with the image's s6-overlay init (which starts as root and drops privileges itself). Non-root and read-only rootfs are both CI-verified to work; see values-hardened.yaml for a Pod Security Standards `restricted`-compliant overlay rather than hand-rolling this. | `{}` |

@@ -503,6 +503,8 @@ Service 経由でリスナーを公開するには、外部 Secret に `A2A_PEER
 
 2 つの init コンテナーには Pod やメインコンテナーとは別の securityContext が必要です。`auth.deviceFlow.securityContext` はデフォルトでは空でログインイメージのユーザーを継承し、指定 uid がトークン保存先を所有していれば非 root で動作します。`values-hardened.yaml` は `tokenOwner` と一致する設定例です。`team.sharedVolume.permissions` の所有権準備コンテナーは任意のストレージで `chown` するため root が必要で、非 root モードはありません。`restricted` では `permissions.enabled` を無効にし、ストレージが対応する場合は `podSecurityContext.fsGroup` を使ってください。
 
+root 所有の専用 PVC では、`fsGroup` で書き込みを許可しても所有者は変わりません。Gateway 接続で `unsafe_control_path` が発生する場合は、hardened オーバーレイと `persistence.subPath: hermes-home` を使ってください。ワークロードの UID またはグループに PVC ルートへの書き込み権限が必要です。空欄なら従来の配置を維持します。既存リリースではバックアップと停止を行ってからデータを移行してください。チャートは既存ファイルを移動しません。
+
 ## ゲートウェイのライフサイクル: ロールアウト、停止、ドレイン
 
 イメージ `v2026.7.1` 以降、`agent.restart_drain_timeout` のデフォルトは **0** です。Pod 停止時（ロールアウト、ノードドレイン、`kubectl delete pod`）は実行中のエージェント処理を即座に中断し、会話記録を保存して終了します。標準ではロールアウトが速く、Kubernetes のデフォルトの終了猶予 30 秒で十分です。
@@ -780,10 +782,11 @@ ArgoCD でデプロイする場合は [`examples/argocd/`](../../examples/argocd
 | networkPolicy.extraEgress | list | Additional raw NetworkPolicy egress rules, appended as-is. | `[]` |
 | networkPolicy.extraIngress | list | Additional raw NetworkPolicy ingress rules, appended as-is. Required    before enabling networkPolicy alongside any exposed listener. | `[]` |
 | nodeSelector | object | Node selector for Pod scheduling. | `{}` |
-| persistence | object | ------------------------------------------------------------------------- | `{"accessModes":["ReadWriteOnce"],"annotations":{},"enabled":true,"existingClaim":"","mountPath":"/opt/data","size":"5Gi","storageClass":""}` |
+| persistence | object | ------------------------------------------------------------------------- | `{"accessModes":["ReadWriteOnce"],"annotations":{},"enabled":true,"existingClaim":"","mountPath":"/opt/data","size":"5Gi","storageClass":"","subPath":""}` |
 | persistence.annotations | object | Annotations to add to the PVC, or to the StatefulSet's volumeClaimTemplate    (for example backup tool hints or `helm.sh/resource-policy: keep`). They are    not applied to `existingClaim`. Kubernetes does not allow changing a    StatefulSet's volumeClaimTemplates, so set them at install time. | `{}` |
 | persistence.existingClaim | string | Use an existing PVC instead of creating a new one. When specified, the chart will use this PVC and skip creating its own. | `""` |
 | persistence.storageClass | string | StorageClass for the volumeClaimTemplate. Empty = cluster default. | `""` |
+| persistence.subPath | string | Optional directory name within the PVC for HERMES_HOME. Requires an explicit non-root workload UID and a writable volume root. Existing data is not moved when this is set or changed. | `""` |
 | podAnnotations | object | Annotations to add to the Pod. | `{}` |
 | podLabels | object | Labels to add to the Pod. | `{}` |
 | podSecurityContext | object | Pod-level securityContext. Left empty by default to stay compatible with the image's s6-overlay init (which starts as root and drops privileges itself). Non-root and read-only rootfs are both CI-verified to work; see values-hardened.yaml for a Pod Security Standards `restricted`-compliant overlay rather than hand-rolling this. | `{}` |

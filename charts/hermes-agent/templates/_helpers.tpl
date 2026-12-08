@@ -327,8 +327,47 @@ spec:
   {{- end }}
   securityContext:
     {{- toYaml .Values.podSecurityContext | nindent 4 }}
-  {{- if or .Values.bootstrap.enabled .Values.auth.deviceFlow.enabled .Values.extraInitContainers (and .Values.team.enabled .Values.team.sharedVolume.permissions.enabled) }}
+  {{- if or .Values.persistence.subPath .Values.bootstrap.enabled .Values.auth.deviceFlow.enabled .Values.extraInitContainers (and .Values.team.enabled .Values.team.sharedVolume.permissions.enabled) }}
   initContainers:
+    {{- if .Values.persistence.subPath }}
+    {{- if not .Values.persistence.enabled }}
+      {{- fail "persistence.subPath requires persistence.enabled=true" }}
+    {{- end }}
+    {{- $uid := .Values.podSecurityContext.runAsUser }}
+    {{- if hasKey .Values.securityContext "runAsUser" }}
+      {{- $uid = .Values.securityContext.runAsUser }}
+    {{- end }}
+    {{- if le (int $uid) 0 }}
+      {{- fail "persistence.subPath requires an explicit non-root workload runAsUser" }}
+    {{- end }}
+    - name: prepare-hermes-home
+      image: {{ include "hermes-agent.image" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      env:
+        - name: HERMES_PVC_SUBPATH
+          value: {{ .Values.persistence.subPath | quote }}
+      command:
+        - sh
+        - -ec
+        - |
+          umask 077
+          home="/pvc/$HERMES_PVC_SUBPATH"
+          if [ -L "$home" ]; then
+            echo "Refusing a symbolic link for persistence.subPath" >&2
+            exit 1
+          fi
+          mkdir -p -- "$home"
+          if [ "$(stat -c %u -- "$home")" != "$(id -u)" ]; then
+            echo "persistence.subPath must be owned by the Hermes UID" >&2
+            exit 1
+          fi
+          chmod 0700 -- "$home"
+      volumeMounts:
+        - name: data
+          mountPath: /pvc
+    {{- end }}
     {{- if .Values.bootstrap.enabled }}
     # Seed chart-managed files into HERMES_HOME (the writable volume). Hermes
     # merges config.yaml over its built-in defaults and also writes to its home
@@ -377,6 +416,9 @@ spec:
           readOnly: true
         - name: data
           mountPath: {{ .Values.persistence.mountPath }}
+          {{- with .Values.persistence.subPath }}
+          subPath: {{ . | quote }}
+          {{- end }}
     {{- end }}
     {{- if .Values.auth.deviceFlow.enabled }}
     {{- $df := .Values.auth.deviceFlow }}
@@ -447,6 +489,9 @@ spec:
           readOnly: true
         - name: data
           mountPath: {{ .Values.persistence.mountPath }}
+          {{- with .Values.persistence.subPath }}
+          subPath: {{ . | quote }}
+          {{- end }}
     {{- end }}
     {{- if and .Values.team.enabled .Values.team.sharedVolume.permissions.enabled }}
     # Optional ownership preparation for a chart-managed RWX knowledge volume.
@@ -558,6 +603,9 @@ spec:
       volumeMounts:
         - name: data
           mountPath: {{ .Values.persistence.mountPath }}
+          {{- with .Values.persistence.subPath }}
+          subPath: {{ . | quote }}
+          {{- end }}
         {{- if and .Values.team.enabled .Values.team.skill.enabled }}
         - name: team-skill
           mountPath: {{ include "hermes-agent.team.skillMountPath" . }}

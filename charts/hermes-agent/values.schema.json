@@ -422,6 +422,7 @@
         "accessModes": { "type": "array", "items": { "type": "string" } },
         "size": { "type": "string" },
         "mountPath": { "type": "string" },
+        "subPath": { "type": "string", "pattern": "^$|^[A-Za-z0-9][A-Za-z0-9._-]{0,254}$" },
         "existingClaim": { "type": "string" },
         "annotations": { "type": "object", "additionalProperties": { "type": "string" } }
       }
