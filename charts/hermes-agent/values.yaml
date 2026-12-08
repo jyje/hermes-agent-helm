@@ -482,6 +482,10 @@ persistence:
     - ReadWriteOnce
   size: 5Gi
   mountPath: /opt/data
+  # -- Optional directory name within the PVC for HERMES_HOME. Requires an
+  # explicit non-root workload UID and a writable volume root. Existing data
+  # is not moved when this is set or changed.
+  subPath: ""
   # -- Use an existing PVC instead of creating a new one.
   # When specified, the chart will use this PVC and skip creating its own.
   existingClaim: ""

@@ -849,6 +849,13 @@ non-root로도 동작합니다 - `values-hardened.yaml`이 `tokenOwner`와 맞�
 없습니다 - `restricted` 아래에서는 `permissions.enabled`를 꺼두고, storage
 backend가 fsGroup을 지원한다면 `podSecurityContext.fsGroup`에 맡기세요.
 
+root 소유의 개별 PVC에서는 `fsGroup`으로 쓰기가 가능해도 소유자는
+바뀌지 않습니다. Gateway 연결이 `unsafe_control_path`로 실패하면 hardened
+오버레이와 함께 `persistence.subPath: hermes-home`을 사용하세요. 워크로드
+UID 또는 그룹에 PVC 루트 쓰기 권한이 필요합니다. 값을 비워 두면 현재
+배치를 유지합니다. 기존 릴리스는 백업하고 중지한 뒤 데이터를 이전하세요.
+차트는 기존 파일을 옮기지 않습니다.
+
 ## Gateway 라이프사이클: 롤아웃, 종료, drain
 
 이미지 `v2026.7.1`부터 gateway는 `agent.restart_drain_timeout`의 기본값을
@@ -1225,10 +1232,11 @@ Hermes 자체가 이미 지원하는 설정이라면 차트 변경은 전혀 필
 | networkPolicy.extraEgress | list | Additional raw NetworkPolicy egress rules, appended as-is. | `[]` |
 | networkPolicy.extraIngress | list | Additional raw NetworkPolicy ingress rules, appended as-is. Required    before enabling networkPolicy alongside any exposed listener. | `[]` |
 | nodeSelector | object | Node selector for Pod scheduling. | `{}` |
-| persistence | object | ------------------------------------------------------------------------- | `{"accessModes":["ReadWriteOnce"],"annotations":{},"enabled":true,"existingClaim":"","mountPath":"/opt/data","size":"5Gi","storageClass":""}` |
+| persistence | object | ------------------------------------------------------------------------- | `{"accessModes":["ReadWriteOnce"],"annotations":{},"enabled":true,"existingClaim":"","mountPath":"/opt/data","size":"5Gi","storageClass":"","subPath":""}` |
 | persistence.annotations | object | Annotations to add to the PVC, or to the StatefulSet's volumeClaimTemplate    (for example backup tool hints or `helm.sh/resource-policy: keep`). They are    not applied to `existingClaim`. Kubernetes does not allow changing a    StatefulSet's volumeClaimTemplates, so set them at install time. | `{}` |
 | persistence.existingClaim | string | Use an existing PVC instead of creating a new one. When specified, the chart will use this PVC and skip creating its own. | `""` |
 | persistence.storageClass | string | StorageClass for the volumeClaimTemplate. Empty = cluster default. | `""` |
+| persistence.subPath | string | Optional directory name within the PVC for HERMES_HOME. Requires an explicit non-root workload UID and a writable volume root. Existing data is not moved when this is set or changed. | `""` |
 | podAnnotations | object | Annotations to add to the Pod. | `{}` |
 | podLabels | object | Labels to add to the Pod. | `{}` |
 | podSecurityContext | object | Pod-level securityContext. Left empty by default to stay compatible with the image's s6-overlay init (which starts as root and drops privileges itself). Non-root and read-only rootfs are both CI-verified to work; see values-hardened.yaml for a Pod Security Standards `restricted`-compliant overlay rather than hand-rolling this. | `{}` |

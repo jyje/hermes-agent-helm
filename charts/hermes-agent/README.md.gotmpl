@@ -889,6 +889,13 @@ container needs root to `chown` across arbitrary storage backends and has no
 non-root option - disable `permissions.enabled` under `restricted` and rely on
 `podSecurityContext.fsGroup` instead, when the storage backend honours it.
 
+On a root-owned private PVC, `fsGroup` can allow writes without changing
+ownership. If Gateway attach reports `unsafe_control_path`, set
+`persistence.subPath: hermes-home` with the hardened overlay. The workload
+UID or group must be able to write to the PVC root. An empty value keeps
+the current layout. Back up and stop an existing release before moving
+its home into the new directory; the chart does not move existing files.
+
 ## Gateway lifecycle: rollouts, shutdown, and drain
 
 As of image `v2026.7.1` the gateway defaults `agent.restart_drain_timeout` to
