@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.32.0
+
+### Features
+
+- [#507](https://github.com/jyje/hermes-agent-helm/pull/507) [`9c45c92`](https://github.com/jyje/hermes-agent-helm/commit/9c45c9232ae4ff9ab89d5d3fff9a1227a20635f9) - Feature(values): Feishu and Weixin examples
+
+  Add ready-to-adapt values files that run Hermes as a Feishu / Lark bot or a Weixin (WeChat) bot.
+
+### Dependencies
+
+- [#484](https://github.com/jyje/hermes-agent-helm/pull/484) [`82c4cca`](https://github.com/jyje/hermes-agent-helm/commit/82c4cca13f686af6374974a79ebdbe7658e06fdd) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.0.0.
+
+### Documentation
+
+- [#506](https://github.com/jyje/hermes-agent-helm/pull/506) [`fe6a3ed`](https://github.com/jyje/hermes-agent-helm/commit/fe6a3ed04db14a456d174b3614bda7cd59d6fc41) - Documentation(docs): Hermes v1.0.0 upgrade notes
+
+  Explain what changes with Hermes v1.0.0, including the Gemini plugin, the deprecated web dashboard and platforms that need a plugin installed by hand.
+
 ## 1.31.0
 
 ### Fixes
