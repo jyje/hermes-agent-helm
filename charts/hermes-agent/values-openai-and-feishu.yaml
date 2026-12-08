@@ -1,0 +1,44 @@
+# values-openai-and-feishu.yaml
+#
+# Hermes Agent using OpenAI (api.openai.com) as the model provider AND running
+# as a Feishu / Lark bot. Hermes ships Feishu as a plugin that it installs by
+# itself, so the first start needs outbound access to download it.
+#
+# The default connection mode is WebSocket (outbound only), so no Service or
+# Ingress is needed. Create the app at https://open.feishu.cn/ (China) or
+# https://open.larksuite.com/ (international) and enable its bot.
+#
+# All secrets below are DUMMY placeholders. Do NOT commit real keys: override
+# them at install time (--set-string) or inject via a SealedSecret + extraEnvFrom
+# (see examples/argocd/).
+#
+#   helm upgrade --install hermes-agent ./charts/hermes-agent \
+#     --namespace hermes-agent --create-namespace \
+#     -f charts/hermes-agent/values-openai-and-feishu.yaml \
+#     --set-string env.OPENAI_API_KEY='sk-<real>' \
+#     --set-string env.FEISHU_APP_ID='<real-app-id>' \
+#     --set-string env.FEISHU_APP_SECRET='<real-app-secret>' --wait
+
+config:
+  model:
+    # NOTE: the built-in key is `openai-api` (api.openai.com).
+    # `openai` is NOT valid here: it aliases to OpenRouter.
+    provider: openai-api
+    default: gpt-4o-mini
+  terminal:
+    backend: local
+
+env:
+  # --- Model provider (OpenAI) --------------------------------------------
+  OPENAI_API_KEY: "sk-DUMMY_replace_me_000000000000000000000000"
+
+  # --- Feishu / Lark app credentials ---------------------------------------
+  FEISHU_APP_ID: "cli_DUMMY_replace_me"
+  FEISHU_APP_SECRET: "DUMMY_replace_me_00000000000000000000"
+
+# Non-secret Feishu knobs go here (plain env, not the Secret).
+extraEnv:
+  - name: FEISHU_DOMAIN             # "feishu" (China) or "lark" (international)
+    value: "feishu"
+  - name: FEISHU_ALLOWED_USERS      # comma-separated user ids allowed to talk
+    value: "ou_DUMMY_replace_me"    # DUMMY - your user id

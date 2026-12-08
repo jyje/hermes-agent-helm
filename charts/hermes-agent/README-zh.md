@@ -658,6 +658,8 @@ Hermes 已支持的设置无需修改 Chart，参阅[透传原则](#配置模型
 | [`values-openai-codex.yaml`](values-openai-codex.yaml) | OpenAI Codex (`openai-codex`) | **ChatGPT/Codex 设备登录**与 Discord 机器人 |
 | [`values-anthropic-and-discord.yaml`](values-anthropic-and-discord.yaml) | Anthropic (Claude) | 已配置 **Discord 机器人** |
 | [`values-openai-and-telegram.yaml`](values-openai-and-telegram.yaml) | OpenAI (`openai-api`) | 已配置 **Telegram 机器人** |
+| [`values-openai-and-feishu.yaml`](values-openai-and-feishu.yaml) | OpenAI (`openai-api`) | 已配置 **Feishu / Lark 机器人** |
+| [`values-openai-and-weixin.yaml`](values-openai-and-weixin.yaml) | OpenAI (`openai-api`) | 已配置 **Weixin（微信）机器人** |
 | [`values-telegram-team-assistant.yaml`](values-telegram-team-assistant.yaml) | OpenAI (`openai-api`) | **多个授权用户共享的一个 Telegram 机器人** |
 | [`values-telegram-team-leader.yaml`](values-telegram-team-leader.yaml) + [`values-telegram-team-member.yaml`](values-telegram-team-member.yaml) | NVIDIA NIM | **Telegram 领导者/成员团队**，带提及门控和防循环措施 |
 | [`examples/argocd/hermes-team-telegram.yaml`](../../examples/argocd/hermes-team-telegram.yaml) | 任意 | **ArgoCD ApplicationSet**：一个领导者和多个 Telegram 成员，每个 release 独立的 Secret |
