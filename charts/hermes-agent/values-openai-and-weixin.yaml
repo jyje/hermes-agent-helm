@@ -1,0 +1,47 @@
+# values-openai-and-weixin.yaml
+#
+# Hermes Agent using OpenAI (api.openai.com) as the model provider AND running
+# as a Weixin (personal WeChat) bot over Tencent's iLink Bot API. Hermes ships
+# Weixin as a plugin that it installs by itself, so the first start needs
+# outbound access to download it. Messages are long-polled (outbound only), so
+# no Service or Ingress is needed.
+#
+# This is not WeCom (enterprise WeChat), which is a separate platform.
+#
+# The account id and token come from a QR login in `hermes gateway setup`. Run
+# it once inside a Hermes Pod, then keep the two values in your Secret.
+#
+# All secrets below are DUMMY placeholders. Do NOT commit real keys: override
+# them at install time (--set-string) or inject via a SealedSecret + extraEnvFrom
+# (see examples/argocd/).
+#
+#   helm upgrade --install hermes-agent ./charts/hermes-agent \
+#     --namespace hermes-agent --create-namespace \
+#     -f charts/hermes-agent/values-openai-and-weixin.yaml \
+#     --set-string env.OPENAI_API_KEY='sk-<real>' \
+#     --set-string env.WEIXIN_ACCOUNT_ID='<real-account-id>' \
+#     --set-string env.WEIXIN_TOKEN='<real-token>' --wait
+
+config:
+  model:
+    # NOTE: the built-in key is `openai-api` (api.openai.com).
+    # `openai` is NOT valid here: it aliases to OpenRouter.
+    provider: openai-api
+    default: gpt-4o-mini
+  terminal:
+    backend: local
+
+env:
+  # --- Model provider (OpenAI) --------------------------------------------
+  OPENAI_API_KEY: "sk-DUMMY_replace_me_000000000000000000000000"
+
+  # --- Weixin iLink Bot credentials ----------------------------------------
+  WEIXIN_ACCOUNT_ID: "DUMMY_replace_me"
+  WEIXIN_TOKEN: "DUMMY_replace_me_00000000000000000000"
+
+# Non-secret Weixin knobs go here (plain env, not the Secret).
+extraEnv:
+  - name: WEIXIN_DM_POLICY          # pairing (default), open, allowlist, disabled
+    value: "pairing"
+  - name: WEIXIN_GROUP_POLICY       # disabled (default), open, allowlist
+    value: "disabled"

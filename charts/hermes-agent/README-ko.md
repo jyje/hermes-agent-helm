@@ -1154,6 +1154,8 @@ Hermes 자체가 이미 지원하는 설정이라면 차트 변경은 전혀 필
 | [`values-openai-codex.yaml`](values-openai-codex.yaml) | OpenAI Codex (`openai-codex`) | **ChatGPT/Codex device 로그인** + Discord 봇 |
 | [`values-anthropic-and-discord.yaml`](values-anthropic-and-discord.yaml) | Anthropic (Claude) | **Discord 봇** 연결됨 |
 | [`values-openai-and-telegram.yaml`](values-openai-and-telegram.yaml) | OpenAI (`openai-api`) | **Telegram 봇** 연결됨 |
+| [`values-openai-and-feishu.yaml`](values-openai-and-feishu.yaml) | OpenAI (`openai-api`) | **Feishu / Lark 봇** 연결됨 |
+| [`values-openai-and-weixin.yaml`](values-openai-and-weixin.yaml) | OpenAI (`openai-api`) | **Weixin(WeChat) 봇** 연결됨 |
 | [`values-telegram-team-assistant.yaml`](values-telegram-team-assistant.yaml) | OpenAI (`openai-api`) | **여러 사용자가 함께 쓰는 Telegram 봇 1개** |
 | [`values-telegram-team-leader.yaml`](values-telegram-team-leader.yaml) + [`values-telegram-team-member.yaml`](values-telegram-team-member.yaml) | NVIDIA NIM | **Telegram 리더/멤버 팀**, mention gate와 루프 방지 포함 |
 | [`examples/argocd/hermes-team-telegram.yaml`](../../examples/argocd/hermes-team-telegram.yaml) | any | **ArgoCD ApplicationSet**: 리더 1명, Telegram 멤버 여러 명, 릴리스별 Secret |

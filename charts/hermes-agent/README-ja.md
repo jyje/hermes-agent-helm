@@ -707,6 +707,8 @@ Hermes が対応する設定にはチャート変更は不要です。[パスス
 | [`values-openai-codex.yaml`](values-openai-codex.yaml) | OpenAI Codex (`openai-codex`) | **ChatGPT/Codex デバイスログイン**と Discord ボット |
 | [`values-anthropic-and-discord.yaml`](values-anthropic-and-discord.yaml) | Anthropic (Claude) | **Discord ボット**を設定済み |
 | [`values-openai-and-telegram.yaml`](values-openai-and-telegram.yaml) | OpenAI (`openai-api`) | **Telegram ボット**を設定済み |
+| [`values-openai-and-feishu.yaml`](values-openai-and-feishu.yaml) | OpenAI (`openai-api`) | **Feishu / Lark ボット**を設定済み |
+| [`values-openai-and-weixin.yaml`](values-openai-and-weixin.yaml) | OpenAI (`openai-api`) | **Weixin（WeChat）ボット**を設定済み |
 | [`values-telegram-team-assistant.yaml`](values-telegram-team-assistant.yaml) | OpenAI (`openai-api`) | **許可された複数のユーザーで共有する Telegram ボット 1 つ** |
 | [`values-telegram-team-leader.yaml`](values-telegram-team-leader.yaml) + [`values-telegram-team-member.yaml`](values-telegram-team-member.yaml) | NVIDIA NIM | **Telegram のリーダー/メンバーチーム**。メンションによる制御とループ防止付き |
 | [`examples/argocd/hermes-team-telegram.yaml`](../../examples/argocd/hermes-team-telegram.yaml) | 任意 | **ArgoCD ApplicationSet**: リーダー 1 つと複数の Telegram メンバー、リリースごとの Secret |
