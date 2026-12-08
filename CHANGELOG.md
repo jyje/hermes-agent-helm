@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.31.0
+
+### Fixes
+
+- [#482](https://github.com/jyje/hermes-agent-helm/pull/482) [`2b08a7d`](https://github.com/jyje/hermes-agent-helm/commit/2b08a7ddc32ad251d985041f8c3f80a6316e281a) - Fix(persistence): Support a non-root Hermes home on hardened PVCs
+
+  Opt in to `persistence.subPath` when a root-owned PVC mount blocks Gateway attachment under Pod Security Standards `restricted`. The default layout is unchanged, and existing data is not moved.
+
 ## 1.30.0
 
 ### Dependencies
