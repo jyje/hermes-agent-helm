@@ -661,6 +661,13 @@ so the pod needs egress to Bitwarden and GitHub Releases.
 
 ### Expose the dashboard
 
+> Hermes v1.0.0 deprecated the web dashboard in favor of the Webapp and
+> Hermes Desktop. The dashboard keeps working. For a new install, consider the
+> Webapp example, [`values-webapp.yaml`](values-webapp.yaml). Dashboard chats
+> now run in the gateway. `config.dashboard.sessions: legacy` restores the old
+> behavior (an existing volume keeps its `config.yaml`, see
+> [Configuration model](#configuration-model)).
+
 <p align="center"><a href="https://raw.githubusercontent.com/jyje/hermes-agent-helm/main/docs/images/dashboard-architecture.png"><img src="https://raw.githubusercontent.com/jyje/hermes-agent-helm/main/docs/images/dashboard-architecture.png" alt="Architecture: Browser to Ingress to Service port 9119 to the hermes dashboard process, which runs next to hermes gateway run in one pod and shares the HERMES_HOME volume" width="900"></a></p>
 
 The management dashboard (`service.port`, default 9119) is an s6 service inside
@@ -781,6 +788,11 @@ separate listeners and are not started by this switch.
 Set `WEBHOOK_SECRET` or a per-route secret through `env` or
 `extraEnvFrom`; see the upstream [webhook
 guide](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/webhooks).
+
+A generic webhook sender signs `<timestamp>.<body>` with HMAC-SHA256 and sends
+it as `X-Webhook-Signature-V2` together with `X-Webhook-Timestamp`. The older
+body-only `X-Webhook-Signature` header is rejected. GitHub signatures keep
+working.
 
 Neither runtime setting exposes a port by itself. Keep `service.ports: []` for
 the legacy dashboard-only Service, or specify every Service port explicitly.
@@ -1028,6 +1040,41 @@ volumes keep their `config.yaml` when `bootstrap.overwrite: false`: update the
 persisted provider/model configuration too, or intentionally reseed it after
 backing it up (see [Configuration model](#configuration-model)). This retires
 the anonymous example; it does not remove upstream's authenticated Nous support.
+
+### Hermes v1.0.0
+
+- **Google (Gemini) is now a plugin.** Hermes downloads it when it starts and
+  your settings stay the same. If you restrict egress, allow the Hermes plugin
+  catalog and GitHub, or Gemini cannot load. The chart's default NetworkPolicy
+  already allows public egress.
+- **Hermes installs default plugins at start**, including some you may not use.
+  They are kept in `HERMES_HOME`, so without persistence they are downloaded
+  again after each restart. A plugin you remove stays removed.
+- **`config.yaml` migrates to a new schema on start**, with a backup under
+  `backups/config/`. The old subagent limit `delegation.max_iterations: 250`
+  is removed. Set a number if you want a limit.
+- **The web dashboard is deprecated.** It still works. See
+  [Expose the dashboard](#expose-the-dashboard).
+- **Turns that Hermes starts by itself** (cron, webhook) now refuse merges,
+  releases and pushes to `main` or `master`. Check scheduled git sync jobs.
+
+See the [official v1.0.0 notes](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.0).
+
+### Messaging platforms that moved to plugins
+
+Recent Hermes versions ship these platforms as plugins instead of core code.
+Feishu/Lark, Weixin and QQ Bot are installed automatically. DingTalk, WeCom and
+Yuanbao are Hermes Labs plugins, which upstream does not support. If you only
+configured one of these through environment variables or a Secret, it stays off
+until you install its plugin. Replace `dingtalk` with `wecom` or `yuanbao` as
+needed, and use `sts/` instead of `deploy/` for a StatefulSet:
+
+```bash
+kubectl exec -n hermes-agent deploy/hermes-agent -- hermes plugins install --enable dingtalk
+kubectl rollout restart -n hermes-agent deploy/hermes-agent
+```
+
+Keep persistence enabled, or the plugin is lost when the Pod is replaced.
 
 ### Hermes v0.23.2
 

@@ -25,7 +25,7 @@ HTTP 路由均需显式启用。StatefulSet 的无头 Service 仅提供 DNS。�
 | [Telegram 原生 Webhook](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/plugins/platforms/telegram/adapter.py) | 所有接口，8443；未指定 Webhook URL 时使用轮询。 | 必须设置 `TELEGRAM_WEBHOOK_SECRET`，接收端会验证传入的密钥令牌请求头。 | 环境变量或配置、显式 Service 和路由；参见 `values-telegram-webhook.yaml`。 |
 | [WhatsApp Cloud](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/whatsapp_cloud.py) | 所有接口，8090 | GET 验证请求使用验证令牌，POST 使用应用密钥验证 HMAC。 | 环境变量或配置、显式端口以及 `/whatsapp/webhook` 路由。 |
 | [SMS / Twilio](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/plugins/platforms/sms/adapter.py) | 回环地址，8080 | 使用 `TWILIO_AUTH_TOKEN` 验证 `X-Twilio-Signature`。`SMS_WEBHOOK_URL` 必须与公开 URL 一致。 | 使用 Service 时设置 `SMS_WEBHOOK_HOST=0.0.0.0`，再显式开放 `/webhooks/twilio`。 |
-| [WeCom 回调](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/plugins/platforms/wecom/callback_adapter.py) | 所有接口，8645 | 回调令牌、消息签名和编码用 AES 密钥。 | 环境变量或配置、显式端口以及 `/wecom/callback` 路由。与出站的 WeCom WebSocket 模式不同。 |
+| [WeCom 回调](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/plugins/platforms/wecom/callback_adapter.py) | 所有接口，8645 | 回调令牌、消息签名和编码用 AES 密钥。 | 环境变量或配置、显式端口以及 `/wecom/callback` 路由。与出站的 WeCom WebSocket 模式不同。 需要 `wecom` 插件（上游不提供支持的 Hermes Labs 插件）。 |
 | [BlueBubbles 回调](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/bluebubbles.py) | 回环地址，8645 | 通过受支持的查询参数或请求头提供配置的密码。 | 使用 Service 时设置 `BLUEBUBBLES_WEBHOOK_HOST=0.0.0.0`，再显式路由 `/bluebubbles-webhook`。不要在日志中输出凭据。 |
 | [Microsoft Graph Webhook](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/msgraph_webhook.py) | 所有接口，8646 | `client_state`；非回环绑定还必须配置 `allowed_source_cidrs`。 | 环境变量或配置、显式端口以及 `/msgraph/webhook` 路由。链接中的标签源码强制执行 CIDR 要求。 |
 

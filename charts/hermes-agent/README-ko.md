@@ -638,6 +638,12 @@ Bitwarden과 GitHub Releases로의 egress가 필요합니다.
 
 ### 대시보드 노출하기
 
+> Hermes v1.0.0부터 웹 대시보드는 deprecated이며 Webapp과 Hermes Desktop이 대체합니다.
+> 대시보드는 계속 동작합니다. 새로 설치한다면 Webapp 예제
+> [`values-webapp.yaml`](values-webapp.yaml)을 고려하세요. 대시보드 채팅은 이제 gateway에서
+> 실행됩니다. `config.dashboard.sessions: legacy`로 이전 동작을 되돌릴 수 있습니다(기존
+> 볼륨은 자신의 `config.yaml`을 유지합니다).
+
 <p align="center"><a href="https://raw.githubusercontent.com/jyje/hermes-agent-helm/main/docs/images/dashboard-architecture.png"><img src="https://raw.githubusercontent.com/jyje/hermes-agent-helm/main/docs/images/dashboard-architecture.png" alt="아키텍처: 브라우저에서 Ingress, Service 9119 포트를 거쳐 hermes dashboard 프로세스로 이어지며, 이 프로세스는 같은 Pod에서 hermes gateway run과 함께 HERMES_HOME 볼륨을 공유합니다" width="900"></a></p>
 
 관리 대시보드(`service.port`, 기본값 9119)는 이미지 안의 s6 서비스이자 유일한 내장
@@ -748,6 +754,10 @@ Telegram과 WhatsApp Cloud 같은 메신저 자체 웹훅 모드는 별도 리�
 이 스위치로 시작하지 않습니다.
 `WEBHOOK_SECRET` 또는 route별 secret을 `env`나 `extraEnvFrom`으로 설정하세요.
 공식 [webhook 가이드](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/webhooks)를
+
+일반 webhook을 보내는 쪽은 `<timestamp>.<body>`를 HMAC-SHA256으로 서명해
+`X-Webhook-Signature-V2`로 보내고 `X-Webhook-Timestamp`를 함께 보내야 합니다. 본문만
+서명하던 `X-Webhook-Signature` 헤더는 거부됩니다. GitHub 서명은 그대로 동작합니다.
 참고하세요.
 
 두 런타임 설정 모두 포트를 자동 노출하지 않습니다. 기존 dashboard만 노출하는
@@ -983,6 +993,39 @@ HERMES_YOLO_MODE/승인 모드 설정과 함께 사용하세요(전체 내용은
 저장된 제공자·모델 설정도 수정하거나 백업 후 의도적으로 다시 시드해야 합니다
 ([설정 모델](#설정-모델) 참고). 익명 예제만 종료하며 업스트림의 인증된 Nous
 지원을 제거하는 것은 아닙니다.
+
+### Hermes v1.0.0
+
+- **Google(Gemini)이 plugin으로 바뀌었습니다.** Hermes가 시작할 때 내려받으며 설정은
+  그대로입니다. egress를 제한한다면 Hermes plugin 카탈로그와 GitHub을 허용해야
+  Gemini를 불러올 수 있습니다. 차트의 기본 NetworkPolicy는 공용 egress를 이미 허용합니다.
+- **Hermes가 시작할 때 기본 plugin을 설치합니다.** 쓰지 않는 것도 포함됩니다. plugin은
+  `HERMES_HOME`에 저장되므로 persistence가 없으면 재시작할 때마다 다시 내려받습니다.
+  직접 제거한 plugin은 다시 설치되지 않습니다.
+- **시작할 때 `config.yaml`이 새 스키마로 변환되고** `backups/config/`에 백업이
+  남습니다. 예전 subagent 제한 `delegation.max_iterations: 250`은 제거됩니다. 제한이
+  필요하면 숫자를 지정하세요.
+- **웹 대시보드는 deprecated입니다.** 계속 동작합니다.
+  [대시보드 노출하기](#대시보드-노출하기)를 참고하세요.
+- **Hermes가 스스로 시작한 턴**(cron, webhook)은 이제 merge, 릴리스, `main`/`master`
+  push를 거부합니다. 예약된 git 동기화 작업이 있다면 확인하세요.
+
+[v1.0.0 공식 노트](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.0)를 참고하세요.
+
+### plugin으로 옮겨간 메시징 플랫폼
+
+최근 Hermes는 아래 플랫폼을 core 코드가 아닌 plugin으로 제공합니다. Feishu/Lark,
+Weixin, QQ Bot은 자동으로 설치됩니다. DingTalk, WeCom, Yuanbao는 upstream이 지원하지
+않는 Hermes Labs plugin입니다. 환경 변수나 Secret으로만 설정했다면 plugin을 설치하기
+전까지 꺼져 있습니다. 필요에 따라 `dingtalk`를 `wecom`이나 `yuanbao`로 바꾸고,
+StatefulSet이면 `deploy/` 대신 `sts/`를 사용하세요.
+
+```bash
+kubectl exec -n hermes-agent deploy/hermes-agent -- hermes plugins install --enable dingtalk
+kubectl rollout restart -n hermes-agent deploy/hermes-agent
+```
+
+persistence를 켜두지 않으면 Pod가 교체될 때 plugin이 사라집니다.
 
 ### Hermes v0.23.2
 

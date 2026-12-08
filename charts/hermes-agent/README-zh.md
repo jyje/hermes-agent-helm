@@ -410,6 +410,11 @@ Bitwarden Secrets Manager 在启动时通过 `config.secrets.bitwarden` 解析�
 
 ### 公开仪表盘
 
+> Hermes v1.0.0 弃用了 Web 仪表盘，由 Webapp 和 Hermes Desktop 取代。仪表盘仍可使用。
+> 新安装建议考虑 Webapp 示例 [`values-webapp.yaml`](values-webapp.yaml)。仪表盘聊天现在
+> 在 gateway 中运行。设置 `config.dashboard.sessions: legacy` 可恢复旧行为（已有卷会保留
+> 自己的 `config.yaml`）。
+
 <p align="center"><a href="https://raw.githubusercontent.com/jyje/hermes-agent-helm/main/docs/images/dashboard-architecture.png"><img src="https://raw.githubusercontent.com/jyje/hermes-agent-helm/main/docs/images/dashboard-architecture.png" alt="架构：浏览器经 Ingress、Service 9119 端口到达 hermes dashboard 进程；它与 hermes gateway run 运行在同一个 Pod 中，并共享 HERMES_HOME 卷" width="900"></a></p>
 
 管理仪表盘（`service.port`，默认 9119）是镜像内的一个 s6 服务，也是唯一内置的 Web 界面。仪表盘本身属于上游 Hermes，本 Chart 只负责启用并公开它。已登录的用户能看到 API 密钥，还可以创建 shell hook 并使用 Chat 标签页，因此请把登录视为对 Pod 的 shell 访问，并按顺序完成以下步骤。
@@ -457,6 +462,10 @@ Bitwarden Secrets Manager 在启动时通过 `config.secrets.bitwarden` 解析�
 `apiServer.enabled` 启动 Hermes 的 OpenAI 兼容 API 服务器。Chart 默认绑定 `0.0.0.0`，以便 Kubernetes Service 访问，与上游回环默认值不同。通过 `env`，或更推荐通过 `extraEnvFrom` 引用的外部 Secret 设置 `API_SERVER_KEY`，即使只监听回环地址也必须配置。`apiServer.corsOrigins` 仅用于明确且范围有限的浏览器来源允许列表。参阅上游 [API 服务器指南](https://hermes-agent.nousresearch.com/docs/user-guide/features/api-server)。
 
 `webhook.enabled` 启动通用 webhook 接收器及其配置的路由。Telegram 和 WhatsApp Cloud 等平台的原生 webhook 模式使用独立监听器，不由此开关启动。通过 `env` / `extraEnvFrom` 设置 `WEBHOOK_SECRET` 或各路由的密钥，参阅上游 [webhook 指南](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/webhooks)。
+
+通用 webhook 发送方需用 HMAC-SHA256 对 `<timestamp>.<body>` 签名，通过
+`X-Webhook-Signature-V2` 发送，并附带 `X-Webhook-Timestamp`。仅对正文签名的旧
+`X-Webhook-Signature` 请求头会被拒绝。GitHub 签名照常可用。
 
 这些运行时设置本身不会公开端口。沿用仅支持 dashboard 的 Service 时保持 `service.ports: []`，否则明确列出每个 Service 端口。[`values-api-server-and-webhook.yaml`](values-api-server-and-webhook.yaml) 提供公开 API 服务器和 webhook 端口、通过外部 Secret 引用必需凭据的示例。
 
@@ -588,6 +597,35 @@ config:
 并配置自己的凭据。设置 `bootstrap.overwrite: false` 时，现有卷会保留
 `config.yaml`，因此还需要更新持久化的提供商和模型配置，或先备份再主动重新初始化
 （参阅[配置模型](#配置模型)）。本次移除的是匿名使用示例，并不移除上游已认证的 Nous 支持。
+
+### Hermes v1.0.0
+
+- **Google（Gemini）现在是插件。** Hermes 启动时下载它，设置保持不变。如果限制了
+  出站流量，需要放行 Hermes 插件目录和 GitHub，否则无法加载 Gemini。Chart 默认的
+  NetworkPolicy 已允许公网出站。
+- **Hermes 启动时会安装默认插件**，其中包括您可能用不到的插件。插件保存在
+  `HERMES_HOME` 中，没有持久化时每次重启都会重新下载。手动删除的插件不会再次安装。
+- **启动时 `config.yaml` 会迁移到新架构**，备份保存在 `backups/config/`。旧的子代理
+  上限 `delegation.max_iterations: 250` 会被移除。如需上限请指定数值。
+- **Web 仪表盘已弃用。** 目前仍可使用。参见[公开仪表盘](#公开仪表盘)。
+- **Hermes 自行发起的轮次**（cron、webhook）现在会拒绝合并、发布以及向
+  `main`/`master` 推送。请检查定时的 git 同步任务。
+
+参见 [v1.0.0 官方说明](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.0)。
+
+### 已迁移为插件的消息平台
+
+近期的 Hermes 将以下平台作为插件而非核心代码提供。Feishu/Lark、Weixin 和 QQ Bot 会
+自动安装。DingTalk、WeCom 和 Yuanbao 是上游不提供支持的 Hermes Labs 插件。如果只通过
+环境变量或 Secret 配置，在安装插件之前该平台保持关闭。按需将 `dingtalk` 换成 `wecom`
+或 `yuanbao`，StatefulSet 请用 `sts/` 代替 `deploy/`：
+
+```bash
+kubectl exec -n hermes-agent deploy/hermes-agent -- hermes plugins install --enable dingtalk
+kubectl rollout restart -n hermes-agent deploy/hermes-agent
+```
+
+请保持启用持久化，否则 Pod 被替换时插件会丢失。
 
 ### Hermes v0.23.2
 

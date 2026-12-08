@@ -410,6 +410,12 @@ Bitwarden Secrets Manager は起動時に `config.secrets.bitwarden` からプ�
 
 ### ダッシュボードの公開
 
+> Hermes v1.0.0 で Web ダッシュボードは非推奨になり、Webapp と Hermes Desktop が
+> 後継です。ダッシュボードは引き続き動作します。新規インストールでは Webapp の例
+> [`values-webapp.yaml`](values-webapp.yaml) を検討してください。ダッシュボードのチャットは
+> gateway 上で実行されます。`config.dashboard.sessions: legacy` で以前の動作に戻せます
+> （既存のボリュームは自身の `config.yaml` を保持します）。
+
 <p align="center"><a href="https://raw.githubusercontent.com/jyje/hermes-agent-helm/main/docs/images/dashboard-architecture.png"><img src="https://raw.githubusercontent.com/jyje/hermes-agent-helm/main/docs/images/dashboard-architecture.png" alt="アーキテクチャ: ブラウザから Ingress、Service のポート 9119 を経て hermes dashboard プロセスへ。同じ Pod で hermes gateway run と HERMES_HOME ボリュームを共有します" width="900"></a></p>
 
 管理ダッシュボード（`service.port`、デフォルト 9119）はイメージ内の s6 サービスで、唯一の組み込み Web UI です。ダッシュボード自体は上流の Hermes のもので、このチャートは有効化して公開するだけです。ログインしたユーザーには API キーが表示され、シェルフックの作成や Chat タブの利用もできるため、ログインは Pod へのシェルアクセスとして扱い、次の手順を順番に進めてください。
@@ -457,6 +463,10 @@ Bitwarden Secrets Manager は起動時に `config.secrets.bitwarden` からプ�
 `apiServer.enabled` は Hermes の OpenAI 互換 API サーバーを起動します。上流のデフォルトはループバックですが、このチャートでは Kubernetes Service から到達できるよう `0.0.0.0` を使います。`API_SERVER_KEY` を `env`、または推奨の `extraEnvFrom` で参照する外部管理 Secret に設定してください。ループバックだけで待ち受ける場合も必須です。`apiServer.corsOrigins` は明示的かつ限定的なブラウザーオリジンの許可リストにのみ使用します。上流の [API サーバーガイド](https://hermes-agent.nousresearch.com/docs/user-guide/features/api-server)を参照してください。
 
 `webhook.enabled` は共通の webhook 受信リスナーと設定したルートを起動します。Telegram や WhatsApp Cloud 固有の webhook モードは別のリスナーで、このスイッチでは起動しません。`WEBHOOK_SECRET` またはルートごとのシークレットを `env` / `extraEnvFrom` に指定してください。上流の [webhook ガイド](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/webhooks)を参照してください。
+
+汎用 webhook の送信側は `<timestamp>.<body>` を HMAC-SHA256 で署名し、
+`X-Webhook-Signature-V2` と `X-Webhook-Timestamp` を送ります。本文だけを署名する旧
+`X-Webhook-Signature` ヘッダーは拒否されます。GitHub の署名は引き続き使えます。
 
 実行時の設定だけではポートは公開されません。従来の dashboard 専用 Service には `service.ports: []` を維持し、それ以外では全 Service ポートを明示します。[`values-api-server-and-webhook.yaml`](values-api-server-and-webhook.yaml) は API サーバーと webhook のポートを公開し、必須の認証情報を外部 Secret から参照する例です。
 
@@ -591,6 +601,40 @@ config:
 保存されたプロバイダー・モデル設定も更新するか、バックアップ後に意図的に
 再シードしてください（[設定モデル](#設定モデル)参照）。
 廃止するのは匿名利用のサンプルであり、上流の認証済み Nous サポートではありません。
+
+### Hermes v1.0.0
+
+- **Google（Gemini）はプラグインになりました。** Hermes が起動時にダウンロードし、
+  設定は変わりません。egress を制限している場合は、Hermes のプラグインカタログと
+  GitHub を許可しないと Gemini を読み込めません。チャートのデフォルト NetworkPolicy は
+  公開インターネットへの egress を許可しています。
+- **Hermes は起動時にデフォルトプラグインをインストールします。** 使わないものも含まれます。
+  プラグインは `HERMES_HOME` に保存されるため、永続化がない場合は再起動のたびに再取得します。
+  削除したプラグインは再インストールされません。
+- **起動時に `config.yaml` が新しいスキーマへ移行されます。** バックアップは
+  `backups/config/` に残ります。以前のサブエージェント上限
+  `delegation.max_iterations: 250` は削除されます。上限が必要なら数値を指定してください。
+- **Web ダッシュボードは非推奨です。** 引き続き動作します。
+  [ダッシュボードの公開](#ダッシュボードの公開)を参照してください。
+- **Hermes が自ら開始するターン**（cron、webhook）は、マージ、リリース、
+  `main`/`master` への push を拒否します。定期的な git 同期ジョブを確認してください。
+
+[v1.0.0 の公式ノート](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.0)を参照してください。
+
+### プラグインに移ったメッセージングプラットフォーム
+
+最近の Hermes は次のプラットフォームをコアではなくプラグインとして提供します。
+Feishu/Lark、Weixin、QQ Bot は自動でインストールされます。DingTalk、WeCom、Yuanbao は
+上流がサポートしない Hermes Labs プラグインです。環境変数や Secret だけで設定した場合、
+プラグインをインストールするまで無効のままです。必要に応じて `dingtalk` を `wecom` や
+`yuanbao` に置き換え、StatefulSet では `deploy/` の代わりに `sts/` を使ってください。
+
+```bash
+kubectl exec -n hermes-agent deploy/hermes-agent -- hermes plugins install --enable dingtalk
+kubectl rollout restart -n hermes-agent deploy/hermes-agent
+```
+
+永続化を有効にしておかないと、Pod の入れ替えでプラグインが失われます。
 
 ### Hermes v0.23.2
 
