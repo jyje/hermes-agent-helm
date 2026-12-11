@@ -35,7 +35,7 @@ permissions:
 
 jobs:
   check:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
     runs-on: ubuntu-26.04-arm
     outputs:
       should_verify: ${{ steps.tag.outputs.should_verify }}
@@ -92,35 +92,49 @@ jobs:
           echo "Release SHA: $RELEASE_SHA"
           echo "Harness SHA: ${{ github.sha }}"
 
-      # ── Step 1: verify the cosign signature ─────────────────────────────────
+      - name: Setup Helm
+        uses: azure/setup-helm@v5
+
+      - name: Download the OCI package and capture its manifest digest
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_REF: ${{ steps.ver.outputs.image }}
+          CHART_VERSION: ${{ steps.ver.outputs.version }}
+          CHART_NAME: ${{ steps.ver.outputs.chart_name }}
+        run: |
+          printf '%s\n' "$GH_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          result=$(helm pull "oci://${TAG_REF%:*}" --version "$CHART_VERSION" --destination "$RUNNER_TEMP" 2>&1) || {
+            printf '%s\n' "$result" >&2
+            exit 1
+          }
+          digest=$(awk '/^Digest: / {print $2}' <<< "$result")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "ref=${TAG_REF%:*}@$digest" >> "$GITHUB_OUTPUT"
+          echo "archive=$RUNNER_TEMP/$CHART_NAME-$CHART_VERSION.tgz" >> "$GITHUB_OUTPUT"
+
       - name: Install cosign
         uses: sigstore/cosign-installer@v3
 
       - name: Verify OCI signature (Sigstore)
         run: |
           cosign verify \
-            --certificate-identity-regexp \
-              "https://github.com/${{ github.repository }}/.*" \
+              --certificate-identity \
+                "https://github.com/${{ github.repository }}/.github/workflows/release-chart.yaml@refs/heads/main" \
             --certificate-oidc-issuer \
               "https://token.actions.githubusercontent.com" \
-            "${{ steps.ver.outputs.image }}"
+            "${{ steps.package.outputs.ref }}"
 
       # ── Step 2: install from the verified OCI artifact ──────────────────────
-      - uses: azure/setup-helm@v5
-
       - uses: helm/kind-action@v1
 
-      - name: Log in to ghcr (helm OCI pull)
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" \
-            | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
-
       - name: Install from OCI
+        env:
+          OCI_ARCHIVE: ${{ steps.package.outputs.archive }}
         run: |
           if [ -n "$NVIDIA_API_KEY" ]; then
             helm upgrade --install hermes-agent \
-              "oci://ghcr.io/${{ github.repository }}/${{ steps.ver.outputs.chart_name }}" \
-              --version "${{ steps.ver.outputs.version }}" \
+              "$OCI_ARCHIVE" \
               --namespace verify-hermes-chart --create-namespace \
               --set config.model.provider=nvidia \
               --set-string config.model.default="${CI_MODELS%%,*}" \
@@ -132,8 +146,7 @@ jobs:
               --wait --timeout 5m
           else
             helm upgrade --install hermes-agent \
-              "oci://ghcr.io/${{ github.repository }}/${{ steps.ver.outputs.chart_name }}" \
-              --version "${{ steps.ver.outputs.version }}" \
+              "$OCI_ARCHIVE" \
               --namespace verify-hermes-chart --create-namespace \
               --set-string env.OPENAI_API_KEY=sk-test \
               --wait --timeout 5m
@@ -150,7 +163,7 @@ jobs:
           kubectl delete job "$job" -n "$ns" --ignore-not-found
           kubectl create -n "$ns" -f /tmp/test-hooks.yaml
 
-          result=timeout
+          result='timeout'
           for _ in $(seq 1 150); do
             conds=$(kubectl get job "$job" -n "$ns" \
               -o jsonpath='{.status.conditions[?(@.status=="True")].type}' 2>/dev/null || true)
