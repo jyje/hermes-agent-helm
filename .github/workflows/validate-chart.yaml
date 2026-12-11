@@ -300,6 +300,9 @@ jobs:
         # here would miss exactly the drift this exists to catch.
         run: node --test .github/scripts/release/*.test.mjs
 
+      - name: Check OCI release signing and recovery
+        run: bash .github/scripts/release/test-oci-signing.sh
+
       - name: install helm-docs
         env:
           HELM_DOCS_VERSION: "1.14.2"

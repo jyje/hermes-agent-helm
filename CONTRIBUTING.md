@@ -391,6 +391,15 @@ ends up fixing it.
 Chart pull requests run lint + an isolated **kind** install/test, and every
 release is re-verified against the published, cosign-signed artifact.
 
+A keyless certificate is issued per signing attempt. An older signature
+can still verify after its certificate expires, using its signed timestamp.
+The release job verifies the digest first and only signs again if needed.
+If signing fails after the OCI push, copy the original manifest digest from
+the run and dispatch `release-chart.yaml` on `main` with
+`-f recovery_digest=sha256:...` while that release is still the chart version
+on `main`. Recovery pulls the existing package, refuses a different digest,
+and does not replace the OCI tag.
+
 See **[docs/contributing/ci.md](docs/contributing/ci.md)** for the full pipeline - the parallel
 default / existingClaim test scenarios, the failover model pool, fork-PR
 behavior, and the post-release verification.

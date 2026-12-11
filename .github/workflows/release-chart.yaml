@@ -8,6 +8,16 @@ on:
   push:
     branches: [main]
     paths: ["charts/hermes-agent/Chart.yaml"]
+  workflow_dispatch:
+    inputs:
+      recovery_digest:
+        description: 'Resume the current chart version on main using the original OCI manifest digest'
+        required: true
+        type: string
+
+concurrency:
+  group: chart-release
+  cancel-in-progress: false
 
 permissions:
   contents: write   # create tag + GitHub Release
@@ -32,11 +42,15 @@ jobs:
       - name: Resolve chart version and release title
         id: ver
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Release recovery must run from main."
+            exit 1
+          fi
           VER="$(grep -E '^version:' charts/hermes-agent/Chart.yaml | awk '{print $2}' | tr -d '"')"
           NAME="$(grep -E '^name:' charts/hermes-agent/Chart.yaml | awk '{print $2}' | tr -d '"')"
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           echo "chart_name=$NAME" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$VER" >/dev/null; then
+          if [[ "${{ github.event_name }}" != workflow_dispatch ]] && git ls-remote --exit-code --tags origin "refs/tags/v$VER" >/dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "::notice::v$VER already released - release-chart is skipped."
           else
@@ -57,6 +71,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # tags are needed for the release guard
+
+      - name: Check the recovery tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CHART_VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          tag="refs/tags/v$CHART_VERSION"
+          if git show-ref --verify --quiet "$tag"; then
+            git merge-base --is-ancestor "$tag" HEAD
+            git diff --exit-code "$tag" HEAD -- charts/hermes-agent
+          fi
 
       - name: Extract Changesets changelog section for this version
         run: |
@@ -86,31 +111,25 @@ jobs:
             charts/hermes-agent/Chart.yaml \
             > RELEASE_NOTES.md
 
-      - name: Create tag + GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ needs.check-version.outputs.version }}
-          name: ${{ needs.check-version.outputs.release_title }}
-          body_path: RELEASE_NOTES.md
-
-      - name: Ensure release title (action-gh-release may reuse a stale release without it)
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_TITLE: ${{ needs.check-version.outputs.release_title }}
-        run: |
-          gh release edit "v${{ needs.check-version.outputs.version }}" \
-            --repo "${{ github.repository }}" \
-            --title "$RELEASE_TITLE"
-
       - name: Setup Helm
         uses: azure/setup-helm@v5
 
-      - name: Package & push to ghcr (OCI)
+      - name: Resolve exact OCI artifact
+        id: oci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OCI_REPO: ghcr.io/${{ github.repository }}
+          CHART_NAME: ${{ needs.check-version.outputs.chart_name }}
+          CHART_VERSION: ${{ needs.check-version.outputs.version }}
+          RECOVERY_DIGEST: ${{ inputs.recovery_digest }}
         run: |
-          helm package charts/hermes-agent --destination dist/
-          echo "${{ secrets.GITHUB_TOKEN }}" \
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && ! "$RECOVERY_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Recovery requires the original OCI manifest digest."
+            exit 1
+          fi
+          printf '%s\n' "$GH_TOKEN" \
             | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
-          helm push dist/hermes-agent-*.tgz "oci://ghcr.io/${{ github.repository }}"
+          bash .github/scripts/release/resolve-oci-artifact.sh >> "$GITHUB_OUTPUT"
 
       - name: Install cosign
         uses: sigstore/cosign-installer@v3
@@ -124,31 +143,10 @@ jobs:
             | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Sign the chart (keyless, Sigstore)
+        env:
+          OCI_REF: ${{ steps.oci.outputs.ref }}
         run: |
-          cosign sign --yes \
-            "ghcr.io/${{ github.repository }}/${{ needs.check-version.outputs.chart_name }}:${{ needs.check-version.outputs.version }}"
-
-      - name: Verify signature (self-check)
-        run: |
-          for attempt in 1 2 3 4 5; do
-            if cosign verify \
-              --certificate-identity-regexp \
-                "https://github.com/${{ github.repository }}/.*" \
-              --certificate-oidc-issuer \
-                "https://token.actions.githubusercontent.com" \
-              "ghcr.io/${{ github.repository }}/${{ needs.check-version.outputs.chart_name }}:${{ needs.check-version.outputs.version }}"; then
-              exit 0
-            fi
-
-            if [ "$attempt" -lt 5 ]; then
-              delay=$((attempt * 5))
-              echo "::warning::Signature is not visible in GHCR yet; retrying in ${delay}s (attempt ${attempt}/5)."
-              sleep "$delay"
-            fi
-          done
-
-          echo "::error::Signature was not visible in GHCR after five verification attempts."
-          exit 1
+          bash .github/scripts/release/sign-oci-artifact.sh
 
       - name: Checkout existing Helm repo index (gh-pages)
         uses: actions/checkout@v7
@@ -184,3 +182,18 @@ jobs:
         run: gh workflow run deploy-docs.yaml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Create tag + GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ needs.check-version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ needs.check-version.outputs.release_title }}
+          body_path: RELEASE_NOTES.md
+
+      - name: Verify a resumed release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHART_VERSION: ${{ needs.check-version.outputs.version }}
+        run: gh workflow run verify-release.yaml --ref main -f version="$CHART_VERSION"
