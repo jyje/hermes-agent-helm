@@ -85,7 +85,9 @@ kubectl --namespace hermes-agent port-forward --address 127.0.0.1 \
 
 在受信任的网络或 VPN 中，继续使用同一个外部 Secret，并将以下 values 叠加在
 `values-webapp.yaml` 之上。请替换主机名、Ingress 类、TLS Secret 名称及代理地址。
-TLS Secret 必须和 release 位于同一命名空间，且证书必须覆盖 Webapp 主机名。
+TLS Secret 必须和 release 位于同一命名空间，且证书必须覆盖 Webapp 主机名。包含
+Service 端口、可直接调整使用的示例是
+[`values-webapp-ingress.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-webapp-ingress.yaml)。
 
 ```yaml title="webapp-ingress.yaml"
 config:
@@ -128,8 +130,58 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 - 共享 URL 前，确认未登录的访问会被拒绝、会话 Cookie 带有 `Secure` 和 `HttpOnly`，
   并且登录后可以连接 WebSocket。不要将此密码认证示例直接暴露到公共互联网。
 
-此路由已在 kind 中使用 Hermes v0.23.0、测试 TLS 证书和 Ingress 控制器验证。
-公开 DNS、证书签发和 HTTPRoute 未包含在验证范围内。
+此路由已在 kind 中使用 Hermes v1.0.3、ingress-nginx 和测试 TLS 证书验证。未登录的请求
+会被转到登录页；登录后，会话 Cookie 带有 `Secure` 和 `HttpOnly`。没有受信任的代理时则不带
+`Secure`。`/api/ws` 的 WebSocket 升级使用 `POST /api/auth/ws-ticket` 获得的票据可以成功，
+重复使用同一票据则失败。公开 DNS 和证书签发未包含在验证范围内。
+
+如果 `config.webapp.public_url` 与浏览器使用的来源不一致，登录仍然可以成功，但包括票据请求在内的
+基于 Cookie 认证的写请求会返回 403。`bootstrap.overwrite: false` 时，修改后的值不会写入已有的
+`config.yaml`，请手动更新并重启 Pod。
+
+### 通过 Gateway API HTTPRoute 访问 Webapp
+
+集群需要 Gateway API CRD，以及带有 HTTPS 监听器的 Gateway。继续使用同一个外部 Secret，并将以下
+values 叠加在 `values-webapp.yaml` 之上。请替换主机名、Gateway 引用和代理地址。可直接调整使用的示例是
+[`values-webapp-httproute.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-webapp-httproute.yaml)。
+
+```yaml title="webapp-httproute.yaml"
+config:
+  webapp:
+    public_url: https://webapp.example.com
+  dashboard:
+    trusted_proxies:
+      - "192.0.2.10/32"
+
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: hermes-gateway
+      sectionName: https
+  hostnames:
+    - webapp.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - port: 9120
+```
+
+```bash
+helm upgrade --install hermes-agent ./charts/hermes-agent \
+  --namespace hermes-agent \
+  -f charts/hermes-agent/values-webapp.yaml -f webapp-httproute.yaml --wait
+```
+
+- `config.webapp.public_url` 和 `config.dashboard.trusted_proxies` 的设置与 Ingress 一节相同。
+  填写 Gateway 数据平面 Pod 的 IP，或仅供它们使用的 CIDR。
+- Gateway 必须转发 `/api/ws` 上的 WebSocket 升级，并在终止 TLS 的位置设置
+  `X-Forwarded-Proto: https`。
+
+此路由已在 kind 中使用 Hermes v1.0.3 和 Envoy Gateway，按上述相同项目验证。公开 DNS、证书签发和
+其他 Gateway 实现未包含在验证范围内。
 
 <a id="telegram-webhook-example"></a>
 
