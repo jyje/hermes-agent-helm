@@ -73,14 +73,22 @@ jobs:
           fetch-depth: 0   # tags are needed for the release guard
 
       - name: Check the recovery tag
+        id: recovery
         if: github.event_name == 'workflow_dispatch'
         env:
+          GH_TOKEN: ${{ github.token }}
           CHART_VERSION: ${{ needs.check-version.outputs.version }}
         run: |
           tag="refs/tags/v$CHART_VERSION"
           if git show-ref --verify --quiet "$tag"; then
             git merge-base --is-ancestor "$tag" HEAD
             git diff --exit-code "$tag" HEAD -- charts/hermes-agent
+          fi
+          # A published GitHub Release is immutable, so a resumed run must
+          # leave it alone instead of trying to update it.
+          if gh release view "v$CHART_VERSION" >/dev/null 2>&1; then
+            echo "release_exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Release v$CHART_VERSION already exists and is left unchanged."
           fi
 
       - name: Extract Changesets changelog section for this version
@@ -184,6 +192,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Create tag + GitHub Release
+        if: steps.recovery.outputs.release_exists != 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ needs.check-version.outputs.version }}
