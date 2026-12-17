@@ -52,6 +52,8 @@ Starting with Hermes v0.23.2, outbound A2A push callbacks do not follow redirect
 
 ## Webapp on a trusted cluster
 
+To connect the Hermes Mobile app to the Webapp, see [Connect Hermes Mobile](mobile.md).
+
 **Upgrading to Hermes v0.23.2?** If you use password sign-in, sign in again with the same credentials. Old sessions are invalidated, but you do not need to rotate your Secret or reset your PVC.
 
 Use Hermes v0.23.0 and a fresh release. Create the namespace and an external

@@ -1,0 +1,86 @@
+# values-mobile.yaml
+#
+# Connect the Hermes Mobile app (iOS / Android, published by Nous Research) to
+# this release. The app talks to the gateway's Webapp listener (port 9120),
+# not to the management dashboard (9119). It needs an HTTPS address with no
+# port, so this example serves the Webapp through a TLS Ingress.
+#
+# Checked on Hermes v1.0.6. Guide: docs/advanced/integrations/mobile.md
+#
+# Before installation, create an external Secret named
+# hermes-agent-mobile-secrets in the release namespace with your provider key
+# (OPENAI_API_KEY for this example) and ONE sign-in provider:
+#
+#   Nous Portal OAuth (recommended; the app's "Browser" sign-in):
+#     HERMES_DASHBOARD_OAUTH_CLIENT_ID   agent:<id> created at Nous Portal
+#                                        /local-dashboards for this host
+#   Username and password (trusted network or VPN only; the app's
+#   "Password" sign-in):
+#     HERMES_DASHBOARD_BASIC_AUTH_USERNAME
+#     HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+#     HERMES_DASHBOARD_BASIC_AUTH_SECRET  32+ random bytes, so app sessions
+#                                         survive Pod restarts
+#
+# Without a provider the gateway refuses to start the Webapp on this
+# non-loopback bind, and the Ingress answers 502.
+#
+#   helm upgrade --install hermes-agent ./charts/hermes-agent \
+#     --namespace hermes-agent \
+#     -f charts/hermes-agent/values-mobile.yaml --wait
+#
+# Replace the hostname, Ingress class, TLS Secret and proxy address below.
+
+config:
+  model:
+    provider: openai-api
+    default: gpt-4o-mini
+  terminal:
+    backend: local
+  webapp:
+    enabled: true
+    # Reachable from the Ingress controller. 127.0.0.1 is the Pod's own
+    # loopback, which a Service cannot reach.
+    host: "0.0.0.0"
+    port: 9120
+    # The address you type into the app, with no port. Builds the sign-in
+    # callback (<public_url>/auth/callback) for OAuth.
+    public_url: "https://hermes.example.com"
+  dashboard:
+    # Applies to the Webapp even with the dashboard off. List the Ingress
+    # controller's Pod IPs or a CIDR used only by those Pods, never a shared
+    # Pod CIDR. Without a trusted peer the session cookies are not marked
+    # Secure behind TLS termination.
+    trusted_proxies:
+      - "192.0.2.10/32"
+
+extraEnvFrom:
+  - secretRef:
+      name: hermes-agent-mobile-secrets
+
+# The app's pairing, its push-preview key and the connector plugin live in
+# HERMES_HOME, so keep the volume (the chart default).
+persistence:
+  enabled: true
+
+service:
+  enabled: true
+  type: ClusterIP
+  ports:
+    - name: webapp
+      port: 9120
+      targetPort: 9120
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: hermes.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          port: 9120
+  tls:
+    - secretName: hermes-mobile-tls
+      hosts:
+        - hermes.example.com
