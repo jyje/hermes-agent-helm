@@ -994,6 +994,28 @@ HERMES_YOLO_MODE/승인 모드 설정과 함께 사용하세요(전체 내용은
 ([설정 모델](#설정-모델) 참고). 익명 예제만 종료하며 업스트림의 인증된 Nous
 지원을 제거하는 것은 아닙니다.
 
+### Hermes v1.0.4
+
+- **plugin이 스스로 업데이트됩니다.** gateway가 24시간마다 plugin 카탈로그를 확인하고
+  `HERMES_HOME`에 있는 plugin을 업데이트합니다. Hermes가 직접 설치한 plugin도
+  포함됩니다. `image.tag`를 고정해도 plugin 코드는 고정되지 않으며, egress를 제한하면
+  확인이 실패합니다. 업데이트를 직접 관리하려면:
+
+```yaml
+config:
+  plugins:
+    auto_apply: false            # still checks, but does not update
+    # auto_update_check_hours: 0 # stops the check as well
+```
+
+  `bootstrap.overwrite: false`라면 기존 `config.yaml`에도 같은 값을 넣으세요.
+  plugin 하나를 바로 업데이트하려면 Pod에서 `hermes plugins update <name>`을
+  실행합니다.
+- **`config.yaml`이 스키마 57에서 59로 마이그레이션됩니다.** 백업이 남고, 바뀌는 것은
+  음성 설정뿐이며 기존 홈의 음성 대화 모드는 유지됩니다.
+
+[공식 v1.0.4 노트](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.4)를 참고하세요.
+
 ### Hermes v1.0.0
 
 - **Google(Gemini)이 plugin으로 바뀌었습니다.** Hermes가 시작할 때 내려받으며 설정은

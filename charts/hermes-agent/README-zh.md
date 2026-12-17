@@ -598,6 +598,26 @@ config:
 `config.yaml`，因此还需要更新持久化的提供商和模型配置，或先备份再主动重新初始化
 （参阅[配置模型](#配置模型)）。本次移除的是匿名使用示例，并不移除上游已认证的 Nous 支持。
 
+### Hermes v1.0.4
+
+- **插件现在会自动更新。** gateway 每 24 小时检查一次插件目录，并更新 `HERMES_HOME`
+  中的插件，包括 Hermes 自行安装的插件。固定 `image.tag` 不再能固定插件代码；如果限制了
+  egress，检查会失败。如需自行管理更新：
+
+```yaml
+config:
+  plugins:
+    auto_apply: false            # still checks, but does not update
+    # auto_update_check_hours: 0 # stops the check as well
+```
+
+  如果设置了 `bootstrap.overwrite: false`，也请在现有的 `config.yaml` 中设置相同的值。
+  要立即更新单个插件，请在 Pod 中运行 `hermes plugins update <name>`。
+- **`config.yaml` 会从 schema 57 迁移到 59**，并保留备份。只有语音设置发生变化，已有主目录的
+  语音对话模式保持不变。
+
+参见[官方 v1.0.4 说明](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.4)。
+
 ### Hermes v1.0.0
 
 - **Google（Gemini）现在是插件。** Hermes 启动时下载它，设置保持不变。如果限制了
