@@ -1041,6 +1041,28 @@ persisted provider/model configuration too, or intentionally reseed it after
 backing it up (see [Configuration model](#configuration-model)). This retires
 the anonymous example; it does not remove upstream's authenticated Nous support.
 
+### Hermes v1.0.4
+
+- **Plugins now update themselves.** Every 24 hours the gateway checks the
+  plugin catalog and updates the plugins in `HERMES_HOME`, including the ones
+  Hermes installed by itself. Pinning `image.tag` no longer pins plugin code,
+  and with restricted egress the check fails. To control updates yourself:
+
+```yaml
+config:
+  plugins:
+    auto_apply: false            # still checks, but does not update
+    # auto_update_check_hours: 0 # stops the check as well
+```
+
+  With `bootstrap.overwrite: false`, also set it in the existing
+  `config.yaml`. Run `hermes plugins update <name>` in the Pod to update one
+  plugin on demand.
+- **`config.yaml` migrates from schema 57 to 59** with a backup. Only voice
+  settings change, and existing homes keep their voice chat mode.
+
+See the [official v1.0.4 notes](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.4).
+
 ### Hermes v1.0.0
 
 - **Google (Gemini) is now a plugin.** Hermes downloads it when it starts and

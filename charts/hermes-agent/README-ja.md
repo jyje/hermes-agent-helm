@@ -602,6 +602,27 @@ config:
 再シードしてください（[設定モデル](#設定モデル)参照）。
 廃止するのは匿名利用のサンプルであり、上流の認証済み Nous サポートではありません。
 
+### Hermes v1.0.4
+
+- **プラグインが自動で更新されるようになりました。** gateway は 24 時間ごとにプラグインカタログを
+  確認し、`HERMES_HOME` 内のプラグインを更新します。Hermes が自動でインストールしたものも
+  含まれます。`image.tag` を固定してもプラグインのコードは固定されず、egress を制限していると
+  確認に失敗します。更新を自分で管理するには:
+
+```yaml
+config:
+  plugins:
+    auto_apply: false            # still checks, but does not update
+    # auto_update_check_hours: 0 # stops the check as well
+```
+
+  `bootstrap.overwrite: false` の場合は、既存の `config.yaml` にも同じ値を設定してください。
+  1 つのプラグインをすぐに更新するには、Pod で `hermes plugins update <name>` を実行します。
+- **`config.yaml` はスキーマ 57 から 59 に移行されます。** バックアップが作られます。変わるのは
+  音声設定だけで、既存のホームの音声チャットモードは維持されます。
+
+[公式の v1.0.4 ノート](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.4)を参照してください。
+
 ### Hermes v1.0.0
 
 - **Google（Gemini）はプラグインになりました。** Hermes が起動時にダウンロードし、
