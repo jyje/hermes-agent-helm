@@ -85,7 +85,9 @@ does not replace the existing file.
 For a trusted network or VPN, keep the same external Secret and layer the
 following values over `values-webapp.yaml`. Replace the hostname, Ingress
 class, TLS Secret name, and proxy address. The TLS Secret must be in the
-release namespace and cover the Webapp hostname.
+release namespace and cover the Webapp hostname. A ready-to-adapt copy that
+includes the Service port is
+[`values-webapp-ingress.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-webapp-ingress.yaml).
 
 ```yaml title="webapp-ingress.yaml"
 config:
@@ -134,9 +136,65 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
   session cookie is `Secure` and `HttpOnly`, and the WebSocket connects after
   sign-in. Keep this password example off the public internet.
 
-This route was checked in kind with Hermes v0.23.0, a test TLS certificate, and
-an Ingress controller. Public DNS, certificate issuance, and HTTPRoute were
-not part of that check.
+This route was checked in kind with Hermes v1.0.3, ingress-nginx and a test TLS
+certificate. Signed-out requests were sent to the sign-in page. After sign-in
+the session cookies were `Secure` and `HttpOnly`. Without a trusted proxy they
+were not `Secure`. A WebSocket upgrade on `/api/ws` succeeded with a ticket from
+`POST /api/auth/ws-ticket` and failed when the same ticket was used again.
+Public DNS and certificate issuance were not part of that check.
+
+If `config.webapp.public_url` does not match the origin the browser uses,
+sign-in still works but cookie-authenticated writes, including the ticket
+request, return 403. With `bootstrap.overwrite: false` a changed value does not
+reach an existing `config.yaml`, so update it and restart the Pod.
+
+### Webapp behind a Gateway API HTTPRoute
+
+The cluster needs the Gateway API CRDs and a Gateway with an HTTPS listener.
+Keep the same external Secret and layer the following values over
+`values-webapp.yaml`. Replace the hostname, the Gateway reference and the proxy
+address. A ready-to-adapt copy is
+[`values-webapp-httproute.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-webapp-httproute.yaml).
+
+```yaml title="webapp-httproute.yaml"
+config:
+  webapp:
+    public_url: https://webapp.example.com
+  dashboard:
+    trusted_proxies:
+      - "192.0.2.10/32"
+
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: hermes-gateway
+      sectionName: https
+  hostnames:
+    - webapp.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - port: 9120
+```
+
+```bash
+helm upgrade --install hermes-agent ./charts/hermes-agent \
+  --namespace hermes-agent \
+  -f charts/hermes-agent/values-webapp.yaml -f webapp-httproute.yaml --wait
+```
+
+- Set `config.webapp.public_url` and `config.dashboard.trusted_proxies` as in
+  the Ingress section. List the Gateway data-plane Pod IPs or a CIDR used only
+  by them.
+- The Gateway must forward WebSocket upgrades on `/api/ws` and set
+  `X-Forwarded-Proto: https` at TLS termination.
+
+This route was checked in kind with Hermes v1.0.3 and Envoy Gateway, using the
+same checks as above. Public DNS, certificate issuance and other Gateway
+implementations were not part of that check.
 
 ## Telegram webhook example
 

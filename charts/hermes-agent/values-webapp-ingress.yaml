@@ -1,0 +1,63 @@
+# values-webapp-ingress.yaml
+#
+# Hermes Webapp (port 9120) behind an HTTPS Ingress, with password sign-in.
+# Create an external Secret named hermes-agent-webapp-secrets in the release
+# namespace with:
+#   OPENAI_API_KEY
+#   HERMES_DASHBOARD_BASIC_AUTH_USERNAME
+#   HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+#   HERMES_DASHBOARD_BASIC_AUTH_SECRET
+# Use a strong password and a separate random session signing secret. Do not
+# commit real credentials.
+#
+# Signing in gives access to the agent's workspace and tools. Password sign-in
+# is for a trusted network or a VPN, not for the public internet.
+#
+# Replace the hostname, Ingress class, TLS Secret name and the proxy address.
+# The TLS Secret must be in the release namespace and cover the hostname.
+#
+#   helm upgrade --install hermes-agent ./charts/hermes-agent \
+#     --namespace hermes-agent --create-namespace \
+#     -f charts/hermes-agent/values-webapp-ingress.yaml --wait
+
+config:
+  webapp:
+    enabled: true
+    host: "0.0.0.0"
+    port: 9120
+    # The browser-facing origin. Not config.dashboard.public_url, which is for
+    # the management dashboard.
+    public_url: https://webapp.example.com
+  dashboard:
+    # Hermes reads trusted proxy peers from here even with the management
+    # dashboard disabled. List the real Ingress controller IPs or a CIDR used
+    # only by them, never a shared Pod CIDR. Without a trusted peer, sign-in
+    # works but the session cookie is not marked Secure behind TLS termination.
+    trusted_proxies:
+      - "192.0.2.10/32"
+
+extraEnvFrom:
+  - secretRef:
+      name: hermes-agent-webapp-secrets
+
+service:
+  enabled: true
+  type: ClusterIP
+  ports:
+    - name: webapp
+      port: 9120
+      targetPort: 9120
+
+ingress:
+  enabled: true
+  className: your-ingress-class
+  hosts:
+    - host: webapp.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          port: 9120
+  tls:
+    - secretName: webapp-tls
+      hosts:
+        - webapp.example.com

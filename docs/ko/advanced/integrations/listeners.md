@@ -88,7 +88,9 @@ Helm의 대기는 Webapp 리스너를 확인하지 않습니다.
 신뢰된 네트워크나 VPN에서는 같은 외부 Secret을 유지하고 아래 값을
 `values-webapp.yaml` 위에 적용하세요. 호스트 이름, Ingress 클래스, TLS Secret
 이름, 프록시 주소를 환경에 맞게 바꾸세요. TLS Secret은 릴리스와 같은
-네임스페이스에 있어야 하며 Webapp 호스트 이름을 포함해야 합니다.
+네임스페이스에 있어야 하며 Webapp 호스트 이름을 포함해야 합니다. Service 포트까지
+포함한 바로 쓸 수 있는 예제는
+[`values-webapp-ingress.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-webapp-ingress.yaml)입니다.
 
 ```yaml title="webapp-ingress.yaml"
 config:
@@ -135,8 +137,63 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
   `Secure`와 `HttpOnly`가 붙으며, 로그인 후 WebSocket이 연결되는지 확인하세요.
   이 비밀번호 예제는 공개 인터넷에 노출하지 마세요.
 
-이 경로는 Hermes v0.23.0, 테스트 TLS 인증서, Ingress 컨트롤러를 사용해
-kind에서 확인했습니다. 공개 DNS, 인증서 발급, HTTPRoute는 검증 범위에
+이 경로는 Hermes v1.0.3, ingress-nginx, 테스트 TLS 인증서로 kind에서
+확인했습니다. 로그인하지 않은 요청은 로그인 페이지로 이동했고, 로그인 후 세션
+쿠키에는 `Secure`와 `HttpOnly`가 붙었습니다. 신뢰된 프록시가 없으면 `Secure`가
+붙지 않았습니다. `/api/ws` WebSocket 업그레이드는 `POST /api/auth/ws-ticket`으로
+받은 티켓으로는 성공했고, 같은 티켓을 다시 쓰면 실패했습니다. 공개 DNS와 인증서
+발급은 검증 범위에 포함하지 않았습니다.
+
+`config.webapp.public_url`이 브라우저가 쓰는 출처와 다르면 로그인은 되지만 티켓
+요청을 포함한 쿠키 인증 쓰기 요청이 403으로 거부됩니다. `bootstrap.overwrite:
+false`이면 바꾼 값이 기존 `config.yaml`에 반영되지 않으므로, 직접 수정한 뒤 Pod를
+다시 시작하세요.
+
+### Gateway API HTTPRoute 뒤의 Webapp
+
+클러스터에 Gateway API CRD와 HTTPS 리스너가 있는 Gateway가 필요합니다. 같은 외부
+Secret을 유지하고 아래 값을 `values-webapp.yaml` 위에 적용하세요. 호스트 이름,
+Gateway 참조, 프록시 주소를 환경에 맞게 바꾸세요. 바로 쓸 수 있는 예제는
+[`values-webapp-httproute.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-webapp-httproute.yaml)입니다.
+
+```yaml title="webapp-httproute.yaml"
+config:
+  webapp:
+    public_url: https://webapp.example.com
+  dashboard:
+    trusted_proxies:
+      - "192.0.2.10/32"
+
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: hermes-gateway
+      sectionName: https
+  hostnames:
+    - webapp.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - port: 9120
+```
+
+```bash
+helm upgrade --install hermes-agent ./charts/hermes-agent \
+  --namespace hermes-agent \
+  -f charts/hermes-agent/values-webapp.yaml -f webapp-httproute.yaml --wait
+```
+
+- `config.webapp.public_url`과 `config.dashboard.trusted_proxies`는 Ingress 절과
+  같이 설정하세요. Gateway 데이터 플레인 Pod IP나 그 용도로만 쓰는 CIDR을
+  적습니다.
+- Gateway는 `/api/ws`의 WebSocket 업그레이드를 전달하고, TLS를 종료하는 지점에서
+  `X-Forwarded-Proto: https`를 설정해야 합니다.
+
+이 경로는 Hermes v1.0.3과 Envoy Gateway로 위와 같은 항목을 kind에서
+확인했습니다. 공개 DNS, 인증서 발급, 다른 Gateway 구현체는 검증 범위에
 포함하지 않았습니다.
 
 ## Telegram 웹훅 예제

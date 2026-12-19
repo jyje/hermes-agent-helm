@@ -1,0 +1,63 @@
+# values-webapp-httproute.yaml
+#
+# Hermes Webapp (port 9120) through a Gateway API HTTPRoute, with password
+# sign-in. The cluster must already have the Gateway API CRDs and a Gateway
+# named hermes-gateway with an HTTPS listener named https. Create an external
+# Secret named hermes-agent-webapp-secrets in the release namespace with:
+#   OPENAI_API_KEY
+#   HERMES_DASHBOARD_BASIC_AUTH_USERNAME
+#   HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
+#   HERMES_DASHBOARD_BASIC_AUTH_SECRET
+# Use a strong password and a separate random session signing secret. Do not
+# commit real credentials.
+#
+# Signing in gives access to the agent's workspace and tools. Password sign-in
+# is for a trusted network or a VPN, not for the public internet.
+#
+# Replace the hostname, the Gateway reference and the proxy address. The
+# Gateway must forward WebSocket upgrades on /api/ws and set
+# X-Forwarded-Proto: https at TLS termination.
+#
+#   helm upgrade --install hermes-agent ./charts/hermes-agent \
+#     --namespace hermes-agent --create-namespace \
+#     -f charts/hermes-agent/values-webapp-httproute.yaml --wait
+
+config:
+  webapp:
+    enabled: true
+    host: "0.0.0.0"
+    port: 9120
+    # The browser-facing origin. Not config.dashboard.public_url.
+    public_url: https://webapp.example.com
+  dashboard:
+    # The Gateway data-plane Pod IPs or a CIDR used only by them, never a
+    # shared Pod CIDR. See values-webapp-ingress.yaml.
+    trusted_proxies:
+      - "192.0.2.10/32"
+
+extraEnvFrom:
+  - secretRef:
+      name: hermes-agent-webapp-secrets
+
+service:
+  enabled: true
+  type: ClusterIP
+  ports:
+    - name: webapp
+      port: 9120
+      targetPort: 9120
+
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: hermes-gateway
+      sectionName: https
+  hostnames:
+    - webapp.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - port: 9120

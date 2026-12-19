@@ -98,7 +98,9 @@ URL を共有する必要がない場合は、ローカルのポートフォワ�
 信頼できるネットワークや VPN では、同じ外部 Secret を使い、以下の値を
 `values-webapp.yaml` に重ねて適用できます。ホスト名、Ingress クラス、TLS Secret 名、
 プロキシアドレスを置き換えてください。TLS Secret はリリースと同じネームスペースに
-配置し、Webapp のホスト名をカバーする必要があります。
+配置し、Webapp のホスト名をカバーする必要があります。Service ポートを含む、
+そのまま調整できる例は
+[`values-webapp-ingress.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-webapp-ingress.yaml) です。
 
 ```yaml title="webapp-ingress.yaml"
 config:
@@ -145,8 +147,61 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
   `Secure` と `HttpOnly` が付くこと、サインイン後に WebSocket が接続できることを
   確認してください。このパスワード認証の例はインターネットに直接公開しないでください。
 
-この経路は、Hermes v0.23.0、テスト用 TLS 証明書、Ingress コントローラーを使って
-kind で確認しました。公開 DNS、証明書の発行、HTTPRoute は検証対象外です。
+この経路は、Hermes v1.0.3、ingress-nginx、テスト用 TLS 証明書を使って kind で
+確認しました。サインインしていないリクエストはサインインページへ移動し、サインイン後の
+セッション Cookie には `Secure` と `HttpOnly` が付きました。信頼できるプロキシがない場合は
+`Secure` が付きませんでした。`/api/ws` の WebSocket アップグレードは、
+`POST /api/auth/ws-ticket` で取得したチケットでは成功し、同じチケットを再利用すると
+失敗しました。公開 DNS と証明書の発行は検証対象外です。
+
+`config.webapp.public_url` がブラウザーの使うオリジンと一致しない場合、サインインはできますが、
+チケット要求を含む Cookie 認証の書き込みは 403 になります。`bootstrap.overwrite: false` では
+変更した値が既存の `config.yaml` に反映されないため、手動で更新して Pod を再起動してください。
+
+### Gateway API HTTPRoute 経由の Webapp
+
+クラスターには Gateway API の CRD と、HTTPS リスナーを持つ Gateway が必要です。同じ外部 Secret を
+使い、以下の値を `values-webapp.yaml` に重ねて適用します。ホスト名、Gateway の参照、
+プロキシアドレスを置き換えてください。そのまま調整できる例は
+[`values-webapp-httproute.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-webapp-httproute.yaml) です。
+
+```yaml title="webapp-httproute.yaml"
+config:
+  webapp:
+    public_url: https://webapp.example.com
+  dashboard:
+    trusted_proxies:
+      - "192.0.2.10/32"
+
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: hermes-gateway
+      sectionName: https
+  hostnames:
+    - webapp.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - port: 9120
+```
+
+```bash
+helm upgrade --install hermes-agent ./charts/hermes-agent \
+  --namespace hermes-agent \
+  -f charts/hermes-agent/values-webapp.yaml -f webapp-httproute.yaml --wait
+```
+
+- `config.webapp.public_url` と `config.dashboard.trusted_proxies` は Ingress の節と同様に
+  設定します。Gateway のデータプレーン Pod の IP、またはそれ専用の CIDR を指定してください。
+- Gateway は `/api/ws` の WebSocket アップグレードを転送し、TLS を終端する箇所で
+  `X-Forwarded-Proto: https` を設定する必要があります。
+
+この経路は、Hermes v1.0.3 と Envoy Gateway で、上記と同じ項目を kind で確認しました。
+公開 DNS、証明書の発行、他の Gateway 実装は検証対象外です。
 
 <a id="telegram-webhook-example"></a>
 
