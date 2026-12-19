@@ -36,3 +36,25 @@ export function categorizeBullet(firstLine) {
   const match = firstLine.match(/\b([A-Z][a-zA-Z]+)\([^)]+\):/);
   return (match && CATEGORY_LABELS[match[1]]) || OTHER_LABEL;
 }
+
+// Artifact Hub's `artifacthub.io/changes` kinds are a fixed vocabulary. The
+// kind describes what a change is, so it follows the category, not the SemVer
+// level (which only says how compatible the change is).
+export const ARTIFACT_HUB_KINDS = {
+  Feature: 'added',
+  Fix: 'fixed',
+  Security: 'security',
+  Dependency: 'changed',
+  Documentation: 'changed',
+  Deprecated: 'deprecated',
+  Removed: 'removed',
+};
+const KIND_BY_BUMP = { major: 'changed', minor: 'added', patch: 'fixed' };
+
+// `summary` is a Changeset summary. One without a "Category(scope):" prefix
+// keeps the SemVer-based kind; an unapproved category is just "changed".
+export function artifactHubKind(summary, bump) {
+  const match = summary.match(/^([A-Z][a-zA-Z]+)\([^)]+\):/);
+  if (!match) return KIND_BY_BUMP[bump];
+  return ARTIFACT_HUB_KINDS[match[1]] || 'changed';
+}

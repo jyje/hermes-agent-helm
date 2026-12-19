@@ -9,7 +9,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { CATEGORY_LABELS, OTHER_LABEL, categorizeBullet } from './changelog-categories.mjs';
+import {
+  ARTIFACT_HUB_KINDS,
+  CATEGORY_LABELS,
+  OTHER_LABEL,
+  artifactHubKind,
+  categorizeBullet,
+} from './changelog-categories.mjs';
 
 const require = createRequire(import.meta.url);
 // getReleaseLine's credit-fetching branch (getCommitInfo) is a best-effort
@@ -43,4 +49,23 @@ test('an unapproved category falls to Other, not a crash', async () => {
 test('a summary with no Category(scope): prefix falls to Other', async () => {
   const firstLine = await renderedFirstLine('bump the busybox init image');
   assert.equal(categorizeBullet(firstLine), OTHER_LABEL);
+});
+
+test('every approved category has an Artifact Hub kind', () => {
+  assert.deepEqual(Object.keys(ARTIFACT_HUB_KINDS), Object.keys(CATEGORY_LABELS));
+  const allowed = ['added', 'changed', 'deprecated', 'removed', 'fixed', 'security'];
+  for (const kind of Object.values(ARTIFACT_HUB_KINDS)) assert.ok(allowed.includes(kind), kind);
+});
+
+test('the Artifact Hub kind follows the category, not the SemVer level', () => {
+  assert.equal(artifactHubKind('Documentation(docs): note a change', 'patch'), 'changed');
+  assert.equal(artifactHubKind('Dependency(image): bump', 'minor'), 'changed');
+  assert.equal(artifactHubKind('Feature(values): new example', 'patch'), 'added');
+  assert.equal(artifactHubKind('Fix(chart): a bug', 'minor'), 'fixed');
+});
+
+test('an unapproved category is "changed"; no prefix falls back to the SemVer level', () => {
+  assert.equal(artifactHubKind('Refactor(chart): tidy', 'patch'), 'changed');
+  assert.equal(artifactHubKind('bump the busybox init image', 'patch'), 'fixed');
+  assert.equal(artifactHubKind('mention Fix(x): later in the text', 'minor'), 'added');
 });
