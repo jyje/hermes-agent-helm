@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CATEGORY_ORDER, OTHER_LABEL, categorizeBullet } from './changelog-categories.mjs';
+import { CATEGORY_ORDER, OTHER_LABEL, artifactHubKind, categorizeBullet } from './changelog-categories.mjs';
 import { syncReleaseDoc } from './sync-release-doc.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
@@ -47,10 +47,6 @@ function readChangeset(id) {
   const summary = match[2].replace(/\s+/g, ' ').trim();
   if (!summary) throw new Error(`Changeset ${id} has no summary`);
   return { id, type: release[1], summary };
-}
-
-function artifactHubKind(type) {
-  return { major: 'changed', minor: 'added', patch: 'fixed' }[type];
 }
 
 // Rewrite CHANGELOG.md's "## <version>" section from
@@ -140,7 +136,7 @@ regroupChangelogByCategory(packageVersion);
 replaceChartVersionAndChanges(
   packageVersion,
   entries.map(({ type, summary }) => ({
-    kind: artifactHubKind(type),
+    kind: artifactHubKind(summary, type),
     description: summary.length > 160 ? `${summary.slice(0, 157).trimEnd()}...` : summary,
   })),
 );
