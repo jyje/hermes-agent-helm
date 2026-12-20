@@ -362,7 +362,7 @@ Hermes は `$HERMES_HOME/config.yaml` と環境変数のシークレットを、
 
 > **パススルーの原則。** `.Values.config` は**そのまま** `config.yaml` に生成され、どの階層にも任意のキーを追加できます（`values.schema.json` 参照）。Hermes の[設定ガイド](https://hermes-agent.nousresearch.com/docs/user-guide/configuration)や[環境変数リファレンス](https://hermes-agent.nousresearch.com/docs/reference/environment-variables)の設定は、`config.<path>` または `env` / `extraEnv` から**チャートを変更せず**指定できます。この README はインストール時によく使うプロバイダー、メッセンジャー、チーム構成を中心に説明します。探し方は [FAQ](#faq) を参照してください。
 
-- **`config.yaml`**: `.Values.config` に上書きするキーだけを設定します。ConfigMap に生成し、init コンテナーが永続ボリュームの **`HERMES_HOME` に初期配置**します。Hermes 自身もスキル、`auth.json`、自己改善などを実行時に書き込むためです。`bootstrap.overwrite=false`（デフォルト）はファイルがない場合だけ配置して実行時の編集を保持します。`true` にするとデプロイごとにチャートの設定で置き換えます。初期配置後、init コンテナーが Hermes の非対話型の設定マイグレーションを実行します。変更前に `config.yaml` と `.env` をバックアップし、マイグレーションに失敗した場合は元に戻します。明示的なバージョンがない設定は、新しい部分設定としてマイグレーションされます。上流のサポート下限（現在 v12）より古いバージョンを明示した設定は変更しないため、下記の復旧手順に従ってください。一部のボリューム（`local-path`、`emptyDir`）は誰でも書き込める権限で作成され、Hermes が `hermes chat` を拒否します。`HERMES_HOME` が誰でも書き込める状態で、実行ユーザーが所有している場合、init コンテナーは `chmod go-w` を実行します。別のユーザーとしてここに書き込むコンテナーには、専用のディレクトリが必要です。
+- **`config.yaml`**: `.Values.config` に上書きするキーだけを設定します。ConfigMap に生成し、init コンテナーが永続ボリュームの **`HERMES_HOME` に初期配置**します。Hermes 自身もスキル、`auth.json`、自己改善などを実行時に書き込むためです。`bootstrap.overwrite=false`（デフォルト）はファイルがない場合だけ配置して実行時の編集を保持します。`true` にするとデプロイごとにチャートの設定で置き換えます。初期配置後、init コンテナーが Hermes の非対話型の設定マイグレーションを実行します。変更前に `config.yaml` と `.env` をバックアップし、マイグレーションに失敗した場合は元に戻します。明示的なバージョンがない設定は、新しい部分設定としてマイグレーションされます。ただし一部のマイグレーション手順は、上流の以前のデフォルトと同じ値を書き換えます（[Hermes v1.0.8](#hermes-v108) を参照）。上流のサポート下限（現在 v12）より古いバージョンを明示した設定は変更しないため、下記の復旧手順に従ってください。一部のボリューム（`local-path`、`emptyDir`）は誰でも書き込める権限で作成され、Hermes が `hermes chat` を拒否します。`HERMES_HOME` が誰でも書き込める状態で、実行ユーザーが所有している場合、init コンテナーは `chmod go-w` を実行します。別のユーザーとしてここに書き込むコンテナーには、専用のディレクトリが必要です。
 - **`SOUL.md` のアイデンティティ**: `.Values.soul.text` で `HERMES_HOME/SOUL.md` に永続的なエージェントのアイデンティティを配置します。空の場合は Hermes が初回起動時に初期ファイルを作成します。配置の判断は `config.yaml` と独立しており、`bootstrap.overwrite=false` なら既存の内容を保持し、`true` ならデプロイごとに置き換えます。ConfigMap に保存されるため、シークレットを含めないでください。内容と適用範囲は上流の [SOUL.md ガイド](https://hermes-agent.nousresearch.com/docs/guides/use-soul-with-hermes)を参照してください。
 - **シークレットと API キー**: `.Values.env` に設定します。Secret に生成し、`envFrom` で環境変数として注入します。環境変数は `config.yaml` より優先されます。
 
@@ -601,6 +601,33 @@ config:
 保存されたプロバイダー・モデル設定も更新するか、バックアップ後に意図的に
 再シードしてください（[設定モデル](#設定モデル)参照）。
 廃止するのは匿名利用のサンプルであり、上流の認証済み Nous サポートではありません。
+
+### Hermes v1.0.8
+
+- **language server は既定でオフになり、保存済みの LSP 設定は一度リセットされます。**
+  `config.yaml` はスキーマ 59 から 60 に移行され、自分で選んだ値であっても
+  `lsp.enabled: true` は `false` に、`lsp.install_strategy: auto` は `manual` に
+  書き換えられます。
+- チャートが values から生成する `config.yaml` には `_config_version` がありません。
+  そのため、新しいボリュームの `config.lsp` もリセットされ、`bootstrap.overwrite: true`
+  では再起動のたびにリセットされます。設定を維持するには、バージョンを併せて指定して
+  ください。Hermes v1.0.8 以降でのみ使用してください。
+
+```yaml
+config:
+  _config_version: 60
+  lsp:
+    enabled: true
+    install_strategy: auto
+```
+
+  この指定をすると、記述した値には以前のマイグレーションも適用されなくなります。
+- `bootstrap.overwrite: false` では、values を変更しても既存の `config.yaml` は
+  変わりません。有効に戻すには、アップグレード後に Pod で
+  `hermes config set lsp.enabled true` を実行してください。自動ダウンロードも必要な場合は
+  `hermes config set lsp.install_strategy auto` を実行します。
+
+[公式の v1.0.8 ノート](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.8)を参照してください。
 
 ### Hermes v1.0.4
 
