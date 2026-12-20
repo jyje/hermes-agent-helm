@@ -62,13 +62,13 @@ result.
 
 ### `test`
 
-Eight scenarios run as a **matrix**, each on its **own ephemeral kind cluster**
+Nine scenarios run as a **matrix**, each on its **own ephemeral kind cluster**
 (a separate runner) - fully isolated, with native per-job status, timeout, and
 failure diagnostics instead of one bundled log. The PR checks list shows them
 separately: `test (message)`, `test (existing-claim)`, `test (team)`,
 `test (security-hardened)`, `test (bootstrap-overwrite)`,
-`test (config-migration)`, `test (dashboard-ingress)`, and
-`test (image-contract)`.
+`test (config-migration)`, `test (dashboard-ingress)`,
+`test (image-contract)`, and `test (provider-plugin)`.
 Scenario logic lives in [.github/scripts](../../.github/scripts) (`lib.sh` +
 one script per scenario) rather than inline in the workflow.
 
@@ -161,6 +161,13 @@ requires that handler log line, because the registry swallows handler errors.
 No secret and no provider call is needed, so it also runs on fork PRs. An
 image bump that renames or moves either dependency fails here with the missing
 name instead of breaking a user's login or ready message silently.
+
+The `provider-plugin` scenario covers a provider that is not built into the
+image. It installs `values-gemini.yaml` with its dummy key, waits for Hermes to
+download the `google` plugin into `HERMES_HOME/plugins`, and then sends one
+message that Google must reject with `API key not valid`. No secret is needed.
+The download and the request use hosts outside the cluster, so the scenario is
+skipped with a notice when those hosts do not answer from the pod.
 
 #### Doctor memory headroom
 

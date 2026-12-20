@@ -65,13 +65,13 @@ flowchart LR
 
 ### `test`
 
-시나리오 여덟 개가 **매트릭스**로 실행되며, 각각 **독립된 임시 kind
+시나리오 아홉 개가 **매트릭스**로 실행되며, 각각 **독립된 임시 kind
 클러스터**(별도 러너)에서 돕니다 - 완전히 격리되어 있고, 하나로 뭉친 로그
 대신 job별로 고유한 상태·타임아웃·실패 진단을 갖습니다. PR 체크 목록에는
 `test (message)`, `test (existing-claim)`, `test (team)`,
 `test (security-hardened)`, `test (bootstrap-overwrite)`,
-`test (config-migration)`, `test (dashboard-ingress)`, `test (image-contract)`로 따로
-표시됩니다.
+`test (config-migration)`, `test (dashboard-ingress)`, `test (image-contract)`,
+`test (provider-plugin)`로 따로 표시됩니다.
 시나리오 로직은 workflow에 인라인으로 있지 않고
 [.github/scripts](../../../.github/scripts)(`lib.sh` + 시나리오별 스크립트)에
 있습니다.
@@ -162,6 +162,13 @@ flowchart LR
 삼키므로 그 핸들러의 로그 줄을 요구합니다. 시크릿도 제공자 호출도 필요 없어서 포크 PR에서도
 돕니다. 이미지를 올렸을 때 둘 중 하나의 이름이 바뀌거나 옮겨지면 사용자의 로그인이나
 준비 완료 메시지가 조용히 깨지는 대신 이 시나리오가 빠진 이름과 함께 실패합니다.
+
+`provider-plugin` 시나리오는 이미지에 내장되지 않은 제공자를 확인합니다.
+`values-gemini.yaml`과 더미 키로 설치한 뒤 Hermes가 `google` plugin을
+`HERMES_HOME/plugins`에 내려받기를 기다리고, 메시지를 하나 보내 Google이
+`API key not valid`로 거부하는지 확인합니다. 시크릿은 필요 없습니다. 내려받기와 요청은
+클러스터 밖의 호스트를 사용하므로, Pod에서 그 호스트가 응답하지 않으면 notice를 남기고
+건너뜁니다.
 
 #### Doctor 메모리 여유
 
