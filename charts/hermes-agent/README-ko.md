@@ -1198,6 +1198,7 @@ Hermes 자체가 이미 지원하는 설정이라면 차트 변경은 전혀 필
 | [`values-webapp.yaml`](values-webapp.yaml) | OpenAI (`openai-api`) | **Webapp**: 내부 ClusterIP, 외부 비밀번호 Secret, 로컬 포트 포워딩 |
 | [`values-webapp-ingress.yaml`](values-webapp-ingress.yaml) | OpenAI (`openai-api`) | **Ingress 뒤의 Webapp**: 외부 비밀번호 Secret, 공개 URL, 신뢰된 프록시 |
 | [`values-webapp-httproute.yaml`](values-webapp-httproute.yaml) | OpenAI (`openai-api`) | **Gateway API HTTPRoute 뒤의 Webapp**: 외부 비밀번호 Secret, 공개 URL, 신뢰된 프록시 |
+| [`values-webapp-oauth.yaml`](values-webapp-oauth.yaml) | OpenAI (`openai-api`) | **Nous Portal OAuth를 쓰는 Webapp Ingress**: 업스트림 권장 로그인, Hermes Mobile에서도 사용 |
 | [`values-ingress-oauth.yaml`](values-ingress-oauth.yaml) | OpenAI (`openai-api`) | **Nous Portal OAuth를 쓰는 대시보드 Ingress**, 인터넷에 공개하는 대시보드에 업스트림이 권장하는 로그인 방식 |
 | [`values-ingress-oidc.yaml`](values-ingress-oidc.yaml) | OpenAI (`openai-api`) | **자체 OpenID Connect 제공자를 쓰는 대시보드 Ingress** (public PKCE 클라이언트, Nous Portal 불필요) |
 | [`values-api-server-and-webhook.yaml`](values-api-server-and-webhook.yaml) | OpenAI (`openai-api`) | **API server + webhook**: 명시적 Service port와 외부 listener secret |

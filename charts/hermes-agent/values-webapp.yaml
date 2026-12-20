@@ -7,6 +7,9 @@
 #   HERMES_DASHBOARD_BASIC_AUTH_SECRET
 # Use a strong password and a separate random session signing secret.
 # Open it using kubectl port-forward bound to localhost on your machine.
+#
+# Password sign-in is for a trusted network only. For the Hermes Mobile app or a
+# public hostname, use values-webapp-oauth.yaml (Nous Portal OAuth) instead.
 
 config:
   webapp:

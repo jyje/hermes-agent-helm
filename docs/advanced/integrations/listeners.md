@@ -196,6 +196,8 @@ This route was checked in kind with Hermes v1.0.3 and Envoy Gateway, using the
 same checks as above. Public DNS, certificate issuance and other Gateway
 implementations were not part of that check.
 
+For the mobile app and other sign-in methods, see [Connect Hermes Mobile](hermes-mobile.md).
+
 ## Telegram webhook example
 
 Prepare an external Secret named `hermes-agent-telegram-webhook-secrets` with

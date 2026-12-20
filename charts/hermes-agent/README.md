@@ -1250,6 +1250,7 @@ comment), or use the SealedSecret + `extraEnvFrom` pattern above.
 | [`values-webapp.yaml`](values-webapp.yaml) | OpenAI (`openai-api`) | **Webapp**, private ClusterIP, external password Secret, and local port forwarding |
 | [`values-webapp-ingress.yaml`](values-webapp-ingress.yaml) | OpenAI (`openai-api`) | **Webapp behind an Ingress**, external password Secret, public URL and trusted proxy |
 | [`values-webapp-httproute.yaml`](values-webapp-httproute.yaml) | OpenAI (`openai-api`) | **Webapp behind a Gateway API HTTPRoute**, external password Secret, public URL and trusted proxy |
+| [`values-webapp-oauth.yaml`](values-webapp-oauth.yaml) | OpenAI (`openai-api`) | **Webapp Ingress with Nous Portal OAuth**, the upstream-recommended sign-in, also used by Hermes Mobile |
 | [`values-ingress-oauth.yaml`](values-ingress-oauth.yaml) | OpenAI (`openai-api`) | **Dashboard Ingress with Nous Portal OAuth**, the upstream-recommended sign-in for an internet-facing dashboard |
 | [`values-ingress-oidc.yaml`](values-ingress-oidc.yaml) | OpenAI (`openai-api`) | **Dashboard Ingress with your own OpenID Connect provider** (public PKCE client, no Nous Portal) |
 | [`values-api-server-and-webhook.yaml`](values-api-server-and-webhook.yaml) | OpenAI (`openai-api`) | **API server + webhook** with explicit Service ports and external listener secrets |

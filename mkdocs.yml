@@ -183,6 +183,7 @@ nav:
           - Ingress: advanced/integrations/ingress.md
           - Dashboard sign-in: advanced/integrations/dashboard.md
           - Public listeners: advanced/integrations/listeners.md
+          - Hermes Mobile: advanced/integrations/hermes-mobile.md
           - HTTPRoute: advanced/integrations/httproute.md
           - LiteLLM: advanced/integrations/litellm.md
           - LiteLLM (in-cluster): advanced/integrations/litellm-k8s.md

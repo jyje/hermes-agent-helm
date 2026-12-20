@@ -1,0 +1,61 @@
+# values-webapp-oauth.yaml
+#
+# Hermes Webapp (port 9120) behind an HTTPS Ingress, signing in with Nous Portal
+# OAuth. This is the upstream-recommended sign-in for the Webapp, and the one
+# the Hermes Mobile app calls "Browser".
+#
+# Create a client ID (agent:<instance_id>) at
+# https://portal.nousresearch.com/local-dashboards for the callback URL
+# https://webapp.example.com/auth/callback, then create an external Secret named
+# hermes-agent-webapp-oauth in the release namespace with:
+#   OPENAI_API_KEY
+#   HERMES_DASHBOARD_OAUTH_CLIENT_ID
+# Do not commit real values.
+#
+# Every account that can sign in acts as the owner of this agent. Run one
+# release per person.
+#
+# Replace the hostname, Ingress class, TLS Secret name and the proxy address.
+#
+#   helm upgrade --install hermes-agent ./charts/hermes-agent \
+#     --namespace hermes-agent --create-namespace \
+#     -f charts/hermes-agent/values-webapp-oauth.yaml --wait
+
+config:
+  webapp:
+    enabled: true
+    host: "0.0.0.0"
+    port: 9120
+    # The browser-facing origin. The OAuth callback is <public_url>/auth/callback.
+    public_url: https://webapp.example.com
+  dashboard:
+    # The real Ingress controller IPs or a CIDR used only by them, never a
+    # shared Pod CIDR.
+    trusted_proxies:
+      - "192.0.2.10/32"
+
+extraEnvFrom:
+  - secretRef:
+      name: hermes-agent-webapp-oauth
+
+service:
+  enabled: true
+  type: ClusterIP
+  ports:
+    - name: webapp
+      port: 9120
+      targetPort: 9120
+
+ingress:
+  enabled: true
+  className: your-ingress-class
+  hosts:
+    - host: webapp.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          port: 9120
+  tls:
+    - secretName: webapp-tls
+      hosts:
+        - webapp.example.com

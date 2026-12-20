@@ -750,6 +750,7 @@ Hermes が対応する設定にはチャート変更は不要です。[パスス
 | [`values-webapp.yaml`](values-webapp.yaml) | OpenAI (`openai-api`) | **Webapp**: 内部 ClusterIP、外部パスワード Secret、ローカルポート転送 |
 | [`values-webapp-ingress.yaml`](values-webapp-ingress.yaml) | OpenAI (`openai-api`) | **Ingress 経由の Webapp**: 外部パスワード Secret、公開 URL、信頼できるプロキシ |
 | [`values-webapp-httproute.yaml`](values-webapp-httproute.yaml) | OpenAI (`openai-api`) | **Gateway API HTTPRoute 経由の Webapp**: 外部パスワード Secret、公開 URL、信頼できるプロキシ |
+| [`values-webapp-oauth.yaml`](values-webapp-oauth.yaml) | OpenAI (`openai-api`) | **Nous Portal OAuth を使う Webapp Ingress**: アップストリーム推奨のサインイン。Hermes Mobile でも使用 |
 | [`values-ingress-oauth.yaml`](values-ingress-oauth.yaml) | OpenAI (`openai-api`) | **Nous Portal OAuth を使うダッシュボード Ingress**。インターネットに公開するダッシュボードに上流が推奨するログイン方式 |
 | [`values-ingress-oidc.yaml`](values-ingress-oidc.yaml) | OpenAI (`openai-api`) | **独自の OpenID Connect プロバイダーを使うダッシュボード Ingress**（public PKCE クライアント、Nous Portal 不要） |
 | [`values-api-server-and-webhook.yaml`](values-api-server-and-webhook.yaml) | OpenAI (`openai-api`) | **API サーバーと webhook**。明示的な Service ポートと外部 Secret |
