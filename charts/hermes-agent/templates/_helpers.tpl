@@ -403,6 +403,17 @@ spec:
           cp /seed/ready-notify-handler.py "{{ .Values.persistence.mountPath }}/hooks/ready-notify/handler.py"
           {{- end }}
           {{- include "hermes-agent.migrateConfig" . | nindent 10 }}
+          # local-path and emptyDir volumes start world-writable, and Hermes
+          # refuses `hermes chat` on such a home. Change it only when the runtime
+          # user owns it, so that user keeps write access through the owner bits.
+          world_writable() { [ -n "$(find "$HERMES_HOME" -maxdepth 0 -type d -perm -0002)" ]; }
+          if world_writable; then
+            if [ "$(stat -c %u "$HERMES_HOME")" = "$HERMES_MIGRATION_UID" ] && chmod go-w "$HERMES_HOME"; then
+              echo "Removed group and other write access from $HERMES_HOME"
+            else
+              echo "Warning: $HERMES_HOME stays world-writable, so hermes chat will refuse it. Make UID $HERMES_MIGRATION_UID its owner and run chmod go-w." >&2
+            fi
+          fi
       env:
         - name: HERMES_HOME
           value: {{ .Values.persistence.mountPath | quote }}

@@ -362,7 +362,7 @@ Hermes 将 `$HERMES_HOME/config.yaml` 和环境中的密钥作为对各版本内
 
 > **透传原则。** `.Values.config` **原样**生成 `config.yaml`，每一层均允许任意附加键（见 `values.schema.json`）。Hermes 官方[配置指南](https://hermes-agent.nousresearch.com/docs/user-guide/configuration)或[环境变量参考](https://hermes-agent.nousresearch.com/docs/reference/environment-variables)中支持的配置，都可以通过 `config.<path>`、`env` / `extraEnv` 设置，**无需修改 Chart**。此 README 聚焦安装时常用的提供商、消息平台和团队拓扑，其他配置的查找方式见 [FAQ](#faq)。
 
-- **`config.yaml`**：只在 `.Values.config` 下设置需要覆盖的键，渲染为 ConfigMap，由初始化容器**写入持久卷中的 `HERMES_HOME`**。Hermes 运行时也会写入技能、`auth.json` 和自我改进内容。`bootstrap.overwrite=false`（默认）仅在文件不存在时写入，以保留运行时修改；设为 `true` 则每次部署都用 chart 配置替换。写入后，初始化容器会运行 Hermes 的非交互式配置迁移。迁移前会备份 `config.yaml` 和 `.env`，迁移失败时会还原。没有显式版本的配置会作为全新的部分配置进行迁移；显式版本低于上游支持下限（目前为 v12）的配置保持不变，请按下面的恢复步骤处理。
+- **`config.yaml`**：只在 `.Values.config` 下设置需要覆盖的键，渲染为 ConfigMap，由初始化容器**写入持久卷中的 `HERMES_HOME`**。Hermes 运行时也会写入技能、`auth.json` 和自我改进内容。`bootstrap.overwrite=false`（默认）仅在文件不存在时写入，以保留运行时修改；设为 `true` 则每次部署都用 chart 配置替换。写入后，初始化容器会运行 Hermes 的非交互式配置迁移。迁移前会备份 `config.yaml` 和 `.env`，迁移失败时会还原。没有显式版本的配置会作为全新的部分配置进行迁移；显式版本低于上游支持下限（目前为 v12）的配置保持不变，请按下面的恢复步骤处理。部分卷（`local-path`、`emptyDir`）创建时任何用户都可写，Hermes 会因此拒绝 `hermes chat`。当 `HERMES_HOME` 任何用户可写且归运行时用户所有时，初始化容器会执行 `chmod go-w`。以其他用户身份向这里写入的容器需要使用单独的目录。
 - **`SOUL.md` 身份**：设置 `.Values.soul.text`，将持久化的智能体身份写入 `HERMES_HOME/SOUL.md`。留空时由 Hermes 在首次运行时创建初始文件。写入判断独立于 `config.yaml`：`bootstrap.overwrite=false` 保留已有身份，`true` 则在每次部署时替换。此值保存在 ConfigMap 中，**不要放入密钥**。内容和范围见上游 [SOUL.md 指南](https://hermes-agent.nousresearch.com/docs/guides/use-soul-with-hermes)。
 - **密钥与 API 密钥**：放在 `.Values.env` 下，渲染为 Secret，通过 `envFrom` 注入环境变量，环境变量优先于 `config.yaml`。
 

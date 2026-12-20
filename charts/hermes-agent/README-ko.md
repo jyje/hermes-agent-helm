@@ -547,6 +547,10 @@ Hermes는 `$HERMES_HOME/config.yaml`과 환경의 시크릿을 버전별 내장 
   버전 표기가 없는 설정은 새 부분 설정으로 마이그레이션합니다. 업스트림 지원
   기준(현재 v12)보다 낮은 버전을 명시한 설정은 수정하지 않으므로 아래 복구 절차를
   따르세요.
+  일부 볼륨(`local-path`, `emptyDir`)은 누구나 쓸 수 있는 권한으로 만들어져
+  Hermes가 `hermes chat`을 거부합니다. `HERMES_HOME`이 누구나 쓸 수 있고 런타임
+  사용자가 소유하면 init 컨테이너가 `chmod go-w`를 실행합니다. 다른 사용자로
+  이곳에 쓰던 컨테이너에는 별도 디렉터리가 필요합니다.
 - **`SOUL.md` 정체성**: `.Values.soul.text`를 설정하면 영속 에이전트 정체성을
   `HERMES_HOME/SOUL.md`에 시드합니다. 비워 두면 Hermes가 첫 실행에서 자체
   시작 파일을 만듭니다. `config.yaml`과는 독립적으로 처리하므로

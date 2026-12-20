@@ -568,6 +568,10 @@ the full upstream config (which would drift across Hermes versions).
   them if migration fails. An unversioned config is migrated as a fresh
   partial config. An explicitly versioned config below the upstream support
   floor (currently v12) is left untouched; follow the recovery steps below.
+  Some volume types (`local-path`, `emptyDir`) start world-writable, which
+  makes Hermes refuse `hermes chat`. The init container runs `chmod go-w` on
+  `HERMES_HOME` when it is world-writable and owned by the runtime user. Other
+  containers that wrote there as a different user need their own directory.
 - **`SOUL.md` identity**: set `.Values.soul.text` to seed a persistent agent
   identity into `HERMES_HOME/SOUL.md`. Leave it empty to let Hermes create its
   own starter file on first run. Its seed decision is independent from
