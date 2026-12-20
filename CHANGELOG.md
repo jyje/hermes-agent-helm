@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.34.0
+
+### Features
+
+- [#527](https://github.com/jyje/hermes-agent-helm/pull/527) [`6ee6c68`](https://github.com/jyje/hermes-agent-helm/commit/6ee6c688f73e86037464dea588c4b1dc11fa4cdb) - Feature(values): Add Webapp Ingress and HTTPRoute examples
+
+  Add `values-webapp-ingress.yaml` and `values-webapp-httproute.yaml` to expose the Hermes Webapp (port 9120) with password sign-in, `config.webapp.public_url` and a trusted proxy. The listener guide now has a Gateway API HTTPRoute section and an updated Ingress check. Both routes were re-checked with Hermes v1.0.3: signed-out requests go to sign-in, session cookies are `Secure` and `HttpOnly` behind a trusted proxy, and a WebSocket upgrade works with a single-use ticket.
+
+### Dependencies
+
+- [#514](https://github.com/jyje/hermes-agent-helm/pull/514) [`6b0de80`](https://github.com/jyje/hermes-agent-helm/commit/6b0de80e670c11633bf22d12b6bd1e1b160967c9) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.0.3.
+
+- [#515](https://github.com/jyje/hermes-agent-helm/pull/515) [`5beec98`](https://github.com/jyje/hermes-agent-helm/commit/5beec98a7e82019a9135ebec87004fce5ae8000d) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.0.4.
+
+- [#519](https://github.com/jyje/hermes-agent-helm/pull/519) [`799a14f`](https://github.com/jyje/hermes-agent-helm/commit/799a14f0cbf119c1d9cd505c9acf188ea4e671fb) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.0.5.
+
+- [#521](https://github.com/jyje/hermes-agent-helm/pull/521) [`fdf7f31`](https://github.com/jyje/hermes-agent-helm/commit/fdf7f317dc31b39b12495f0b16426a7799f26c20) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.0.6.
+
+- [#525](https://github.com/jyje/hermes-agent-helm/pull/525) [`ef9b8a0`](https://github.com/jyje/hermes-agent-helm/commit/ef9b8a0f0db177617e1425fab35d4cd8e21c21dd) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.0.7.
+
+### Documentation
+
+- [#523](https://github.com/jyje/hermes-agent-helm/pull/523) [`70c564f`](https://github.com/jyje/hermes-agent-helm/commit/70c564f7cdb2da7b3556a950594f9e48dd278fe5) - Documentation(docs): Note that plugins update themselves since Hermes v1.0.4
+
+  Add a Hermes v1.0.4 upgrade note: the gateway now updates installed plugins every 24 hours, so pinning the image no longer pins plugin code. The note shows how to turn updates off with `config.plugins.auto_apply` or `config.plugins.auto_update_check_hours`, and mentions the voice-only config schema migration from 57 to 59.
+
 ## 1.33.0
 
 ### Dependencies
