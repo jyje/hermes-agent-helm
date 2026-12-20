@@ -68,7 +68,7 @@ config:
 
 Hermes cannot tell how many accounts your identity provider lets in, and each
 one is an owner. Restrict the application to yourself in the identity provider.
-This chart has not tested OIDC with the Webapp or the app.
+This chart has not tested an OIDC sign-in with the Webapp or the app.
 
 ### Password (trusted network only)
 
@@ -84,10 +84,10 @@ common alternatives. They are usage patterns, not chart defaults, and were not
 tested here.
 
 - **Tailscale Kubernetes operator:** publish the Webapp Service with a
-  `tailscale` class Ingress or LoadBalancer Service. The app then uses the
+  `tailscale` class Ingress, which terminates HTTPS. The app then uses the
   `https://<name>.<tailnet>.ts.net` address.
 - **Cloudflare Tunnel:** run `cloudflared` as its own Deployment with a named
-  tunnel routing to `http://<release>:9120`. Put its Pod IPs, or a CIDR used
+  tunnel routing to `http://hermes-agent:9120`. Put its Pod IPs, or a CIDR used
   only by it, in `config.dashboard.trusted_proxies`. Do not put Cloudflare
   Access in front of this route, and do not use a quick tunnel.
 
@@ -111,8 +111,8 @@ Push uses the `hermes-mobile-app-connector` plugin.
     ```
 
 - Pairing data lives under `HERMES_HOME`, so keep `persistence.enabled: true`.
-- Then, in the app, open **Settings → Notifications** and choose
-  **Set up notifications**.
+- Then, in the app, open **Settings → Notifications**, tap your server under
+  **Instances** and choose **Set up notifications**.
 
 ## Check it
 
@@ -125,8 +125,21 @@ The response should show `"auth_required": true` and the provider you chose in
 
 ## What has been checked
 
-Password sign-in through an Ingress and an HTTPRoute was checked in kind with
-Hermes v1.0.3, including cookies and the `/api/ws` WebSocket (see
-[Public listeners](listeners.md#webapp-behind-an-https-ingress)). Nous Portal
-OAuth, self-hosted OIDC, the mobile app itself and push notifications have not
-been checked.
+In kind with Hermes v1.0.7 and a TLS Ingress (ingress-nginx, self-signed
+certificate):
+
+- **Nous Portal OAuth example:** the Webapp reported the `nous` provider,
+  refused signed-out API calls, and redirected to Portal with the configured
+  client ID and callback URL. The client ID was a dummy, so no sign-in was
+  completed. The connector plugin was installed and enabled, also after a
+  restart.
+- **Self-hosted OIDC:** Hermes registered the provider for a placeholder
+  issuer. No sign-in was tried.
+- **Password example:** sign-in set `Secure`, `HttpOnly` cookies, the
+  `/api/ws` WebSocket opened with a one-time ticket, and the session survived a
+  Pod restart.
+
+HTTPRoute was checked earlier with v1.0.3 (see
+[Public listeners](listeners.md#webapp-behind-an-https-ingress)). A completed
+Portal or OIDC sign-in, the mobile app, push notifications, Tailscale and
+Cloudflare Tunnel have not been checked.
