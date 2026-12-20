@@ -203,6 +203,8 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 この経路は、Hermes v1.0.3 と Envoy Gateway で、上記と同じ項目を kind で確認しました。
 公開 DNS、証明書の発行、他の Gateway 実装は検証対象外です。
 
+モバイルアプリとその他のサインイン方式は、[Hermes Mobile を接続する](hermes-mobile.md)を参照してください。
+
 <a id="telegram-webhook-example"></a>
 
 ## Telegram Webhook の例

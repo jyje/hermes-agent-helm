@@ -738,6 +738,7 @@ Hermes 已支持的设置无需修改 Chart，参阅[透传原则](#配置模型
 | [`values-webapp.yaml`](values-webapp.yaml) | OpenAI (`openai-api`) | **Webapp**：内部 ClusterIP、外部密码 Secret 和本地端口转发 |
 | [`values-webapp-ingress.yaml`](values-webapp-ingress.yaml) | OpenAI (`openai-api`) | **Ingress 后的 Webapp**：外部密码 Secret、公开 URL 和受信任代理 |
 | [`values-webapp-httproute.yaml`](values-webapp-httproute.yaml) | OpenAI (`openai-api`) | **Gateway API HTTPRoute 后的 Webapp**：外部密码 Secret、公开 URL 和受信任代理 |
+| [`values-webapp-oauth.yaml`](values-webapp-oauth.yaml) | OpenAI (`openai-api`) | **使用 Nous Portal OAuth 的 Webapp Ingress**：上游推荐的登录方式，Hermes Mobile 也使用它 |
 | [`values-ingress-oauth.yaml`](values-ingress-oauth.yaml) | OpenAI (`openai-api`) | **使用 Nous Portal OAuth 的仪表盘 Ingress**，上游推荐用于公网仪表盘的登录方式 |
 | [`values-ingress-oidc.yaml`](values-ingress-oidc.yaml) | OpenAI (`openai-api`) | **使用你自己的 OpenID Connect 提供方的仪表盘 Ingress**（public PKCE 客户端，无需 Nous Portal） |
 | [`values-api-server-and-webhook.yaml`](values-api-server-and-webhook.yaml) | OpenAI (`openai-api`) | **API 服务器与 webhook**：显式 Service 端口和外部监听器密钥 |

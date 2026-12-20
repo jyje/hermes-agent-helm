@@ -183,6 +183,8 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 此路由已在 kind 中使用 Hermes v1.0.3 和 Envoy Gateway，按上述相同项目验证。公开 DNS、证书签发和
 其他 Gateway 实现未包含在验证范围内。
 
+移动应用及其他登录方式请参见[连接 Hermes Mobile](hermes-mobile.md)。
+
 <a id="telegram-webhook-example"></a>
 
 ## Telegram Webhook 示例

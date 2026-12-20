@@ -83,6 +83,8 @@ Helm의 대기는 Webapp 리스너를 확인하지 않습니다.
 `config.yaml`을 직접 갱신하고 Pod를 다시 시작하세요. Helm 값만 바꿔서는
 기존 파일이 교체되지 않습니다.
 
+<a id="webapp-behind-an-https-ingress"></a>
+
 ### HTTPS Ingress 뒤의 Webapp
 
 신뢰된 네트워크나 VPN에서는 같은 외부 Secret을 유지하고 아래 값을
@@ -195,6 +197,8 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 이 경로는 Hermes v1.0.3과 Envoy Gateway로 위와 같은 항목을 kind에서
 확인했습니다. 공개 DNS, 인증서 발급, 다른 Gateway 구현체는 검증 범위에
 포함하지 않았습니다.
+
+모바일 앱과 다른 로그인 방식은 [Hermes Mobile 연결](hermes-mobile.md)을 참고하세요.
 
 ## Telegram 웹훅 예제
 
