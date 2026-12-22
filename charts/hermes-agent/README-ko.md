@@ -544,9 +544,13 @@ Hermes는 `$HERMES_HOME/config.yaml`과 환경의 시크릿을 버전별 내장 
   배포마다 차트 설정으로 파일을 교체합니다.
   시드 후 init 컨테이너가 Hermes의 비대화형 설정 마이그레이션을 실행합니다.
   변경 전에 `config.yaml`과 `.env`를 백업하고, 마이그레이션이 실패하면 복원합니다.
-  버전 표기가 없는 설정은 새 부분 설정으로 마이그레이션합니다. 업스트림 지원
+  버전 표기가 없는 설정은 새 부분 설정으로 마이그레이션합니다. 다만 일부 마이그레이션 단계는 이전 업스트림 기본값과 같은 값을 여전히 바꿉니다([Hermes v1.0.8](#hermes-v108) 참고). 업스트림 지원
   기준(현재 v12)보다 낮은 버전을 명시한 설정은 수정하지 않으므로 아래 복구 절차를
   따르세요.
+  일부 볼륨(`local-path`, `emptyDir`)은 누구나 쓸 수 있는 권한으로 만들어져
+  Hermes가 `hermes chat`을 거부합니다. `HERMES_HOME`이 누구나 쓸 수 있고 런타임
+  사용자가 소유하면 init 컨테이너가 `chmod go-w`를 실행합니다. 다른 사용자로
+  이곳에 쓰던 컨테이너에는 별도 디렉터리가 필요합니다.
 - **`SOUL.md` 정체성**: `.Values.soul.text`를 설정하면 영속 에이전트 정체성을
   `HERMES_HOME/SOUL.md`에 시드합니다. 비워 두면 Hermes가 첫 실행에서 자체
   시작 파일을 만듭니다. `config.yaml`과는 독립적으로 처리하므로
@@ -993,6 +997,31 @@ HERMES_YOLO_MODE/승인 모드 설정과 함께 사용하세요(전체 내용은
 저장된 제공자·모델 설정도 수정하거나 백업 후 의도적으로 다시 시드해야 합니다
 ([설정 모델](#설정-모델) 참고). 익명 예제만 종료하며 업스트림의 인증된 Nous
 지원을 제거하는 것은 아닙니다.
+
+### Hermes v1.0.8
+
+- **language server가 기본으로 꺼지고, 저장된 LSP 설정이 한 번 초기화됩니다.**
+  `config.yaml`이 스키마 59에서 60으로 마이그레이션되면서, 직접 고른 값이라도
+  `lsp.enabled: true`는 `false`로, `lsp.install_strategy: auto`는 `manual`로 바뀝니다.
+- 차트가 values로 만드는 `config.yaml`에는 `_config_version`이 없습니다. 그래서 새
+  볼륨의 `config.lsp`도 초기화되고, `bootstrap.overwrite: true`라면 재시작할 때마다
+  다시 초기화됩니다. 설정을 유지하려면 버전을 함께 적으세요. Hermes v1.0.8 이상에서만
+  사용하세요.
+
+```yaml
+config:
+  _config_version: 60
+  lsp:
+    enabled: true
+    install_strategy: auto
+```
+
+  이 값을 적으면 직접 작성한 값에 이전 마이그레이션도 적용되지 않습니다.
+- `bootstrap.overwrite: false`라면 values를 바꿔도 기존 `config.yaml`은 바뀌지 않습니다.
+  다시 켜려면 업그레이드 후 Pod에서 `hermes config set lsp.enabled true`를 실행하세요. 자동 다운로드도 필요하면
+  `hermes config set lsp.install_strategy auto`를 실행합니다.
+
+[공식 v1.0.8 노트](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.8)를 참고하세요.
 
 ### Hermes v1.0.4
 

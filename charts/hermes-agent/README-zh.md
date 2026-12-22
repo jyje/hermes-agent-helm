@@ -362,7 +362,7 @@ Hermes 将 `$HERMES_HOME/config.yaml` 和环境中的密钥作为对各版本内
 
 > **透传原则。** `.Values.config` **原样**生成 `config.yaml`，每一层均允许任意附加键（见 `values.schema.json`）。Hermes 官方[配置指南](https://hermes-agent.nousresearch.com/docs/user-guide/configuration)或[环境变量参考](https://hermes-agent.nousresearch.com/docs/reference/environment-variables)中支持的配置，都可以通过 `config.<path>`、`env` / `extraEnv` 设置，**无需修改 Chart**。此 README 聚焦安装时常用的提供商、消息平台和团队拓扑，其他配置的查找方式见 [FAQ](#faq)。
 
-- **`config.yaml`**：只在 `.Values.config` 下设置需要覆盖的键，渲染为 ConfigMap，由初始化容器**写入持久卷中的 `HERMES_HOME`**。Hermes 运行时也会写入技能、`auth.json` 和自我改进内容。`bootstrap.overwrite=false`（默认）仅在文件不存在时写入，以保留运行时修改；设为 `true` 则每次部署都用 chart 配置替换。写入后，初始化容器会运行 Hermes 的非交互式配置迁移。迁移前会备份 `config.yaml` 和 `.env`，迁移失败时会还原。没有显式版本的配置会作为全新的部分配置进行迁移；显式版本低于上游支持下限（目前为 v12）的配置保持不变，请按下面的恢复步骤处理。
+- **`config.yaml`**：只在 `.Values.config` 下设置需要覆盖的键，渲染为 ConfigMap，由初始化容器**写入持久卷中的 `HERMES_HOME`**。Hermes 运行时也会写入技能、`auth.json` 和自我改进内容。`bootstrap.overwrite=false`（默认）仅在文件不存在时写入，以保留运行时修改；设为 `true` 则每次部署都用 chart 配置替换。写入后，初始化容器会运行 Hermes 的非交互式配置迁移。迁移前会备份 `config.yaml` 和 `.env`，迁移失败时会还原。没有显式版本的配置会作为全新的部分配置进行迁移；不过部分迁移步骤仍会改写与上游旧默认值相同的值（参见 [Hermes v1.0.8](#hermes-v108)）；显式版本低于上游支持下限（目前为 v12）的配置保持不变，请按下面的恢复步骤处理。部分卷（`local-path`、`emptyDir`）创建时任何用户都可写，Hermes 会因此拒绝 `hermes chat`。当 `HERMES_HOME` 任何用户可写且归运行时用户所有时，初始化容器会执行 `chmod go-w`。以其他用户身份向这里写入的容器需要使用单独的目录。
 - **`SOUL.md` 身份**：设置 `.Values.soul.text`，将持久化的智能体身份写入 `HERMES_HOME/SOUL.md`。留空时由 Hermes 在首次运行时创建初始文件。写入判断独立于 `config.yaml`：`bootstrap.overwrite=false` 保留已有身份，`true` 则在每次部署时替换。此值保存在 ConfigMap 中，**不要放入密钥**。内容和范围见上游 [SOUL.md 指南](https://hermes-agent.nousresearch.com/docs/guides/use-soul-with-hermes)。
 - **密钥与 API 密钥**：放在 `.Values.env` 下，渲染为 Secret，通过 `envFrom` 注入环境变量，环境变量优先于 `config.yaml`。
 
@@ -597,6 +597,30 @@ config:
 并配置自己的凭据。设置 `bootstrap.overwrite: false` 时，现有卷会保留
 `config.yaml`，因此还需要更新持久化的提供商和模型配置，或先备份再主动重新初始化
 （参阅[配置模型](#配置模型)）。本次移除的是匿名使用示例，并不移除上游已认证的 Nous 支持。
+
+### Hermes v1.0.8
+
+- **language server 现在默认关闭，已保存的 LSP 设置会被重置一次。** `config.yaml` 会从
+  schema 59 迁移到 60，即使是您自己选择的值，`lsp.enabled: true` 也会改为 `false`，
+  `lsp.install_strategy: auto` 会改为 `manual`。
+- Chart 根据 values 生成的 `config.yaml` 不带 `_config_version`，因此新卷上的
+  `config.lsp` 同样会被重置；当 `bootstrap.overwrite: true` 时，每次重启都会再次重置。
+  要保留您的设置，请同时声明版本。仅在 Hermes v1.0.8 或更高版本上使用：
+
+```yaml
+config:
+  _config_version: 60
+  lsp:
+    enabled: true
+    install_strategy: auto
+```
+
+  声明版本后，Hermes 也不会再对您编写的值应用更早的迁移。
+- 当 `bootstrap.overwrite: false` 时，修改 values 不会改变现有的 `config.yaml`。如需
+  重新启用，请在升级后于 Pod 中运行 `hermes config set lsp.enabled true`。如需自动下载，再运行
+  `hermes config set lsp.install_strategy auto`。
+
+参见[官方 v1.0.8 说明](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.8)。
 
 ### Hermes v1.0.4
 

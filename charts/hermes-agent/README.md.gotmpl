@@ -566,8 +566,14 @@ the full upstream config (which would drift across Hermes versions).
   After seeding, the init container runs Hermes' non-interactive config
   migration. It backs up `config.yaml` and `.env` before changes and restores
   them if migration fails. An unversioned config is migrated as a fresh
-  partial config. An explicitly versioned config below the upstream support
+  partial config. A few migration steps still rewrite a value that equals an old
+  upstream default (see [Hermes v1.0.8](#hermes-v108)). An explicitly versioned
+  config below the upstream support
   floor (currently v12) is left untouched; follow the recovery steps below.
+  Some volume types (`local-path`, `emptyDir`) start world-writable, which
+  makes Hermes refuse `hermes chat`. The init container runs `chmod go-w` on
+  `HERMES_HOME` when it is world-writable and owned by the runtime user. Other
+  containers that wrote there as a different user need their own directory.
 - **`SOUL.md` identity**: set `.Values.soul.text` to seed a persistent agent
   identity into `HERMES_HOME/SOUL.md`. Leave it empty to let Hermes create its
   own starter file on first run. Its seed decision is independent from
@@ -1040,6 +1046,33 @@ volumes keep their `config.yaml` when `bootstrap.overwrite: false`: update the
 persisted provider/model configuration too, or intentionally reseed it after
 backing it up (see [Configuration model](#configuration-model)). This retires
 the anonymous example; it does not remove upstream's authenticated Nous support.
+
+### Hermes v1.0.8
+
+- **Language servers are now off, and saved LSP settings are reset once.**
+  `config.yaml` migrates from schema 59 to 60, which rewrites
+  `lsp.enabled: true` to `false` and `lsp.install_strategy: auto` to `manual`,
+  even where you chose those values.
+- The chart writes `config.yaml` from your values without `_config_version`, so
+  this also happens to `config.lsp` on a new volume, and after every restart
+  with `bootstrap.overwrite: true`. To keep your choice, state the version next
+  to it. Use this only with Hermes v1.0.8 or later:
+
+```yaml
+config:
+  _config_version: 60
+  lsp:
+    enabled: true
+    install_strategy: auto
+```
+
+  It also stops Hermes from applying older migrations to the values you wrote.
+- With `bootstrap.overwrite: false`, changing values does not change an
+  existing `config.yaml`. After upgrading, run
+  `hermes config set lsp.enabled true` in the Pod if you want it back, and
+  `hermes config set lsp.install_strategy auto` for automatic downloads.
+
+See the [official v1.0.8 notes](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.8).
 
 ### Hermes v1.0.4
 
