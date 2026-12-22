@@ -90,12 +90,14 @@ def failure_body(target_version: str, advice: dict) -> str:
 
 def issue_body(target_version: str, item: dict, advice: dict | None = None) -> str:
     ref_line = f"\n**Upstream ref:** {item['upstream_ref']}" if item.get("upstream_ref") else ""
+    model = (advice or {}).get("model")
+    provider = f"NVIDIA NIM, {model}" if model else "NVIDIA NIM"
     attribution = (
         "_Filed from a manual original-release-note review using the "
         "review-upstream agent skill; not a NVIDIA NIM workflow run._"
         if (advice or {}).get("source") == "manual"
         else "_Auto-filed by cron-fetch-image.yaml's upstream-review job "
-        "(NVIDIA NIM, nemotron-3-ultra-550b-a55b)._"
+        f"({provider})._"
     )
     return (
         f"**Upstream version:** `{target_version}`\n"

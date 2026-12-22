@@ -57,6 +57,13 @@ class AdviseImageBumpTests(unittest.TestCase):
                 self.assertIn("Auto-filed by cron-fetch-image.yaml", body)
                 self.assertNotIn("manual original-release-note review", body)
 
+    def test_nim_filing_reports_model_from_advice(self):
+        filer = load_module(FILER, "nim_model_attribution")
+        item = {"priority": "medium", "detail": "Verified evidence."}
+        model = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+        body = filer.issue_body("v0.22.2", item, {"source": "nim", "model": model})
+        self.assertIn(f"NVIDIA NIM, {model}", body)
+
     def setUp(self):
         self.module = load_script()
 

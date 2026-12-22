@@ -37,7 +37,7 @@ import urllib.error
 import urllib.request
 
 NIM_URL = os.environ.get("NIM_URL", "https://integrate.api.nvidia.com/v1/chat/completions")
-NIM_MODEL = os.environ.get("NIM_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
+NIM_MODEL = os.environ.get("NIM_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
 API_KEY = os.environ.get("NVIDIA_API_KEY", "").strip()
 TIMEOUT = int(os.environ.get("NIM_TIMEOUT", "300"))
 MAX_RETRIES = int(os.environ.get("NIM_MAX_RETRIES", "2"))
