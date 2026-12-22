@@ -5,6 +5,50 @@ entries:
       artifacthub.io/category: ai-machine-learning
       artifacthub.io/changes: |
         - kind: "changed"
+          description: "Documentation(upgrade): Keep LSP settings on Hermes v1.0.8 Hermes v1.0.8 resets `lsp.enabled: true` and `lsp.install_strategy: auto` when `config.yaml` carri..."
+        - kind: "fixed"
+          description: "Fix(gemini): Use Gemini Helium in the Gemini example Use the stable `gemini-helium` model instead of `gemini-2.5-flash` in the Gemini overlay, its Argo CD ex..."
+        - kind: "added"
+          description: "Feature(docs): Connect Hermes Mobile to the gateway Webapp Add a \"Connect Hermes Mobile\" guide and `values-webapp-oauth.yaml`, a Webapp Ingress example with..."
+        - kind: "fixed"
+          description: "Fix(persistence): Keep hermes chat working on world-writable volumes Remove group and other write access from `HERMES_HOME` at startup when the volume (for e..."
+        - kind: "changed"
+          description: "Dependency(image): Update the default Hermes Agent image Update the default Hermes Agent image to v1.0.8."
+        - kind: "added"
+          description: "Feature(values): Webapp values Add an opt-in `webapp` block for the Hermes Webapp on port 9120, used by the browser, Hermes Desktop and Hermes Mobile. It set..."
+      artifacthub.io/license: MIT
+    apiVersion: v2
+    appVersion: v1.0.8
+    created: "2026-12-22T12:09:42.352457796Z"
+    description: "\U0001F469\U0001F3FB\U0001F4BB Hermes Agent on Kubernetes - sign
+      in with Codex/Copilot, run agent teams, stay lightweight.  Run [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+      - a multi-provider LLM agent framework - on Kubernetes. Configure any provider
+      Hermes supports (OpenAI, Anthropic, Gemini, OpenRouter, NVIDIA, or any OpenAI-compatible
+      proxy such as LiteLLM/vLLM) entirely via values.yaml, with a built-in helm test
+      health check. "
+    digest: 285a1ff5b42c4ee4c6f9d0f9d8db93820ffbf745d9ad7e93327cf540adfe2518
+    home: https://github.com/jyje/hermes-agent-helm
+    icon: https://hermes-agent.nousresearch.com/docs/img/logo.png
+    keywords:
+    - hermes
+    - agent
+    - llm
+    - openai-compatible
+    maintainers:
+    - email: jyjeon@outlook.com
+      name: jyje
+    name: hermes-agent
+    sources:
+    - https://github.com/jyje/hermes-agent-helm
+    - https://github.com/NousResearch/hermes-agent
+    type: application
+    urls:
+    - https://jyje.github.io/hermes-agent-helm/hermes-agent-1.35.0.tgz
+    version: 1.35.0
+  - annotations:
+      artifacthub.io/category: ai-machine-learning
+      artifacthub.io/changes: |
+        - kind: "changed"
           description: "Dependency(image): Update the default Hermes Agent image Update the default Hermes Agent image to v1.0.3."
         - kind: "changed"
           description: "Dependency(image): Update the default Hermes Agent image Update the default Hermes Agent image to v1.0.4."
@@ -2363,4 +2407,4 @@ entries:
     urls:
     - https://jyje.github.io/hermes-agent-helm/hermes-agent-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-20T00:04:16.14303569Z"
+generated: "2026-12-22T12:09:42.345332076Z"
