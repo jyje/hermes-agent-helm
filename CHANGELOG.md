@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.35.0
+
+### Features
+
+- [#533](https://github.com/jyje/hermes-agent-helm/pull/533) [`269cb2f`](https://github.com/jyje/hermes-agent-helm/commit/269cb2feacba89869e244db8787018ea0a5dff59) - Feature(docs): Connect Hermes Mobile to the gateway Webapp
+
+  Add a "Connect Hermes Mobile" guide and `values-webapp-oauth.yaml`, a Webapp Ingress example with Nous Portal OAuth sign-in. Password sign-in is now described as trusted-network only.
+
+- [#540](https://github.com/jyje/hermes-agent-helm/pull/540) [`c2bab40`](https://github.com/jyje/hermes-agent-helm/commit/c2bab406a8e014feafa0ae1edadf2016a355fcd8) - Feature(values): Webapp values
+
+  Add an opt-in `webapp` block for the Hermes Webapp on port 9120, used by the browser, Hermes Desktop and Hermes Mobile. It sets `config.webapp`, adds the Service port, derives the public URL from an Ingress path to that port, and offers a readiness probe on `/api/health`. Existing `config.webapp` settings keep working and win over the new values. `values-networkpolicy-webapp.yaml` shows the inbound rule. On an existing release, enable it with `--set bootstrap.overwrite=true`, which replaces the `config.yaml` on the volume.
+
+### Fixes
+
+- [#542](https://github.com/jyje/hermes-agent-helm/pull/542) [`951b020`](https://github.com/jyje/hermes-agent-helm/commit/951b02024ac906055a3c3cb7ea61960e17a91b36) - Fix(gemini): Use Gemini Helium in the Gemini example
+
+  Use the stable `gemini-helium` model instead of `gemini-2.5-flash` in the Gemini overlay, its Argo CD example, and the README command. Google shut 2.5 Flash down on December 1, 2026 and now routes it to `gemini-3.5-flash-lite`. Helium needs Hermes v1.0.8 or later and costs more; the guide lists the price and the cheaper option. An existing release keeps its persisted model.
+
+- [#539](https://github.com/jyje/hermes-agent-helm/pull/539) [`7030edf`](https://github.com/jyje/hermes-agent-helm/commit/7030edf89220d73213616d6891ff4523f5a23dea) - Fix(persistence): Keep hermes chat working on world-writable volumes
+
+  Remove group and other write access from `HERMES_HOME` at startup when the volume (for example `local-path` or `emptyDir`) left it world-writable and the runtime user owns it. Containers that wrote into that directory as a different user need their own directory.
+
+### Dependencies
+
+- [#532](https://github.com/jyje/hermes-agent-helm/pull/532) [`a282a68`](https://github.com/jyje/hermes-agent-helm/commit/a282a685c2dccd56977e8826d93984e015581a7d) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.0.8.
+
+### Documentation
+
+- [#539](https://github.com/jyje/hermes-agent-helm/pull/539) [`7030edf`](https://github.com/jyje/hermes-agent-helm/commit/7030edf89220d73213616d6891ff4523f5a23dea) - Documentation(upgrade): Keep LSP settings on Hermes v1.0.8
+
+  Hermes v1.0.8 resets `lsp.enabled: true` and `lsp.install_strategy: auto` when `config.yaml` carries no `_config_version`, which is how the chart seeds it. The upgrade notes now show how to keep them.
+
 ## 1.34.0
 
 ### Features
