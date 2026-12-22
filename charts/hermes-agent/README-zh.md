@@ -124,7 +124,7 @@ Chart 提供占位用的 `OPENAI_API_KEY`。安装或升级时，请按所用提
   # Gemini
   helm upgrade --install hermes-agent ./charts/hermes-agent -n hermes-agent --create-namespace \
     --set-string config.model.provider=gemini \
-    --set-string config.model.default=gemini-2.5-flash \
+    --set-string config.model.default=gemini-helium \
     --set-string env.GOOGLE_API_KEY='<your-key>' \
     --set-string env.OPENAI_API_KEY=unused --wait
 

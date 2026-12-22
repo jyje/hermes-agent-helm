@@ -23,7 +23,7 @@ spec:
         config:
           model:
             provider: gemini
-            default: gemini-2.5-flash
+            default: gemini-helium
           terminal:
             backend: local
         env:

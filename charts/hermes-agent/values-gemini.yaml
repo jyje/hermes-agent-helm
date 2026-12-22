@@ -11,7 +11,10 @@
 config:
   model:
     provider: gemini
-    default: gemini-2.5-flash
+    # Gemini Helium: a stable model, priced above the Flash-Lite tier. For a
+    # lower price use "gemini-3.5-flash-lite". Helium needs Hermes v1.0.8 or
+    # later for its thinking levels.
+    default: gemini-helium
   terminal:
     backend: local
 
