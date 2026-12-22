@@ -320,7 +320,6 @@ jobs:
       - name: Review each unreviewed formal stable release
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-          NIM_MODEL: "nvidia/nemotron-3-ultra-550b-a55b"
         run: |
           args=()
           if [ "$FORCE_REVIEW" = true ]; then args+=(--force); fi
