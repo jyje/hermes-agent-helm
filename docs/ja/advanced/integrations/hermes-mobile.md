@@ -24,6 +24,7 @@ TLS を終端してください。9120 番ポートの平文 HTTP をインタ�
 
 `config.webapp.public_url` にそのアドレスを設定し、`config.dashboard.trusted_proxies` には
 プロキシだけを指定します。信頼できるプロキシがないと、セッション Cookie に `Secure` が付きません。
+どちらもチャートの [`webapp` の値](listeners.md#webapp-values) で設定できます。
 
 ## 2. サインイン方式を選ぶ
 

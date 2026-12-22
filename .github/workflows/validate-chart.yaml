@@ -279,6 +279,11 @@ jobs:
         # dashboard-ingress kind scenario below.
         run: bash .github/scripts/assert-dashboard-render.sh
 
+      - name: validate webapp values render
+        # Render-only, no cluster: config, Service port, URL derivation and
+        # readiness probe for the `webapp` block.
+        run: bash .github/scripts/assert-webapp-render.sh
+
       - name: device login unit tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
 

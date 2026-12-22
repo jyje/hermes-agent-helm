@@ -772,6 +772,7 @@ Hermes 已支持的设置无需修改 Chart，参阅[透传原则](#配置模型
 | [`values-httproute.yaml`](values-httproute.yaml) | OpenAI (`openai-api`) | **Gateway API HTTPRoute**：通过已有 Gateway 路由监听器流量 |
 | [`values-networkpolicy-litellm.yaml`](values-networkpolicy-litellm.yaml) | LiteLLM 代理（集群内） | **限制出站流量的 NetworkPolicy**：阻止 RFC1918 和云元数据端点，仅精确放行 LiteLLM Service |
 | [`values-networkpolicy-dashboard.yaml`](values-networkpolicy-dashboard.yaml) | OpenAI (`openai-api`) | **启用 NetworkPolicy 的仪表盘 Ingress**：9119 端口的入站规则与对应的可信代理，在 Calico VXLAN 上的主机网络控制器上实测 |
+| [`values-networkpolicy-webapp.yaml`](values-networkpolicy-webapp.yaml) | OpenAI (`openai-api`) | **启用 NetworkPolicy 的 Webapp Ingress**：使用 `webapp` 配置值，包含 9120 端口的入站规则与对应的可信代理 |
 | [`values-hardened.yaml`](values-hardened.yaml) | OpenAI (`openai-api`) | **PSS `restricted`**：非 root、只读 rootfs、移除 capabilities，已在强制 `restricted` 的命名空间中通过 CI 验证 |
 | [`values-soul.yaml`](values-soul.yaml) | 任意 | **持久化身份**：实用工程风格，保留运行时编辑 |
 | [`values-multi-agent-collab.yaml`](values-multi-agent-collab.yaml) | 任意 | **协作双智能体**：在共享 Discord 频道中通过 @mention 交接 |
@@ -885,8 +886,8 @@ Hermes 已支持的设置无需修改 Chart，参阅[透传原则](#配置模型
 | securityContext | object | Container-level securityContext. Same caveat as `podSecurityContext` above. | `{}` |
 | service.annotations | object | Annotations to add to the Service. | `{}` |
 | service.enabled | bool | Create a ClusterIP Service for explicitly selected listeners. | `false` |
-| service.port | int | Legacy dashboard Service port. Used only while `service.ports` is empty,    preserving the existing dashboard-only Service behaviour. | `9119` |
-| service.ports | list | Explicit Service ports. A non-empty list replaces the legacy dashboard    port entirely. Enabling apiServer or webhook does not add a Service port    automatically. | `[]` |
+| service.port | int | Legacy dashboard Service port. Used only while `service.ports` is empty,    preserving the existing dashboard-only Service behaviour. With    `webapp.enabled` it is left out unless the dashboard is enabled too. | `9119` |
+| service.ports | list | Explicit Service ports. A non-empty list replaces the legacy dashboard    and Webapp ports entirely. Enabling apiServer or webhook does not add a Service port    automatically. | `[]` |
 | service.type | string | Service type. | `"ClusterIP"` |
 | serviceAccount.annotations | object | Annotations to add to the ServiceAccount. | `{}` |
 | serviceAccount.automountServiceAccountToken | bool | Mount the ServiceAccount token into the Pod. The agent does not call    the Kubernetes API, so this chart turns it off. Behaviour change on    upgrade: without this field, Kubernetes applies its own default of    true. Set to true if something inside the Pod deliberately calls the    API (e.g. kubectl-style tooling in an extraContainer). | `false` |
@@ -939,6 +940,12 @@ Hermes 已支持的设置无需修改 Chart，参阅[透传原则](#配置模型
 | tests.isolateDoctor | bool | Run non-strict doctor in a separate container so a diagnostic OOM    does not kill the required checks. Opt-in; requires Kubernetes 1.33+    and a positive doctorTimeout. Each container uses tests.resources. | `false` |
 | tests.resources | object | Resource requests/limits for the test Job's container. The memory limit    leaves room for `hermes doctor`, which needs several hundred MiB while it runs. | `{"limits":{"cpu":"1","memory":"1536Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}` |
 | tolerations | list | Tolerations for Pod scheduling. | `[]` |
+| webapp.enabled | bool | Serve the Webapp on all interfaces of the pod. With `service.enabled` and    an empty `service.ports`, its port is added to the Service. An Ingress    path must name the port (`port: 9120`). | `false` |
+| webapp.port | int | Webapp listener, Service and probe port. | `9120` |
+| webapp.publicUrl | string | External origin the Webapp is opened at, for example    `https://webapp.example.com`. Feeds `config.webapp.public_url`. When    empty, it is derived from the first Ingress host with a path to this    port (`https` when `ingress.tls` is set). Set it explicitly for an    HTTPRoute. | `""` |
+| webapp.readinessProbe.enabled | bool | Render an HTTP readiness probe on the Webapp's `/api/health`, so    `helm --wait` and the Service wait for the Webapp. Opt-in: a pod whose    existing `config.yaml` does not enable the Webapp, or that has no    sign-in configured, never becomes Ready. It replaces the dashboard    probe; an explicit `probes.readiness` wins over both. | `false` |
+| webapp.readinessProbe.periodSeconds | int | Seconds between readiness checks. | `10` |
+| webapp.trustedProxies | list | Peers allowed to supply X-Forwarded-Proto / X-Forwarded-For: the exact    proxy IPs or a CIDR used only by them. Feeds    `config.dashboard.trusted_proxies`, which Hermes shares between the    dashboard and the Webapp, so it is merged with    `dashboard.trustedProxies`. | `[]` |
 | webhook.enabled | bool | Enable Hermes' generic inbound webhook receiver. Native messenger    webhook modes (such as Telegram) are separate listeners configured via env/config. | `false` |
 | webhook.port | int | Webhook receiver port. | `8644` |
 

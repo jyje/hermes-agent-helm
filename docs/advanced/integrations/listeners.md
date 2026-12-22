@@ -15,7 +15,7 @@ uses its dual-stack default.
 | Listener and tagged source | Default bind / port | Authentication for message/data requests | Chart wiring |
 | --- | --- | --- | --- |
 | [Management dashboard](https://github.com/NousResearch/hermes-agent/tree/v0.22.2/hermes_cli/dashboard_auth) | All interfaces, 9119 in the image | Session through basic/OAuth/OIDC; non-loopback requires a provider. Treat sign-in as shell access. | `dashboard.enabled`, Service and Ingress/HTTPRoute. Use OAuth/OIDC for unrestricted public exposure; basic is for a trusted network/VPN. |
-| [Webapp](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/webapp_listener.py) | Loopback, 9120 | Dashboard sign-in gate for a non-loopback bind or external origin | `config.webapp` and explicit `service.ports`; see `values-webapp.yaml` |
+| [Webapp](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/webapp_listener.py) | Loopback, 9120 | Dashboard sign-in gate for a non-loopback bind or external origin | `webapp.enabled`, or `config.webapp` with explicit `service.ports`; see [Webapp values](#webapp-values) |
 | [OpenAI-compatible API](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/api_server.py) | Upstream loopback, 8642; chart sets 0.0.0.0 when enabled | Bearer `API_SERVER_KEY`, required even on loopback | `apiServer.enabled` plus explicit `service.ports` and routing |
 | [Generic webhook](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/webhook.py) | All interfaces, 8644 | Global/per-route signing secret and source-specific signature validation | `webhook.enabled`; routes under `/webhooks/<route>`, including profile-prefixed routes. Explicit Service port. |
 | [A2A](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/plugins/platforms/a2a/security.py) | Loopback, 9900; remote bind requires a token | Per-peer `A2A_PEER_TOKENS` (named identity) or shared `A2A_BEARER_TOKEN` (`ip:<source-ip>` identity). Match that identity in `A2A_TRUSTED_PEERS` for dispatch. | Freeform `config.gateway.platforms.a2a`, host/port env, explicit Service; see `values-a2a.yaml` |
@@ -37,7 +37,7 @@ The chart's generic `service.ports` and routing fields already support native
 messenger receivers. This chart does not add a separate value block for every
 platform. Enabling an upstream listener does not create Kubernetes routing.
 
-- A nonempty `service.ports` list **replaces** the legacy dashboard port. Include
+- A nonempty `service.ports` list **replaces** the dashboard and Webapp ports. Include
   every listener you intend to expose and route each host/path to its own port.
 - WeCom callback and BlueBubbles both default to 8645. If both run in one Pod,
   change one adapter's listener port **and** its Service/routing port.
@@ -79,6 +79,40 @@ workspace and tools.
 For an existing release with `bootstrap.overwrite: false`, update its
 persisted `config.yaml` deliberately and restart the Pod; a new Helm value
 does not replace the existing file.
+
+### Webapp values
+
+The `webapp` block sets `config.webapp` for you and adds port 9120 to the
+Service when `service.ports` is empty:
+
+```yaml
+webapp:
+  enabled: true
+  trustedProxies:
+    - "192.0.2.10/32"
+
+service:
+  enabled: true
+```
+
+- The Webapp shares the dashboard's sign-in settings, so keep the Secret from
+  the sections here in `extraEnvFrom`. It does not start without a sign-in.
+- `config.webapp.public_url` comes from `webapp.publicUrl`, or from the first
+  Ingress host with a path to this port. An Ingress path must name `port: 9120`.
+  For an HTTPRoute, set `webapp.publicUrl`. If the dashboard runs too, set both
+  `publicUrl` values explicitly.
+- `webapp.trustedProxies` is merged with `dashboard.trustedProxies`, because
+  Hermes keeps one list for both.
+- A key you set under `config.webapp` or `config.dashboard` wins.
+- `webapp.readinessProbe.enabled: true` makes `helm --wait` wait for the Webapp.
+  Without a working sign-in the Pod then never becomes Ready.
+- On an existing release, add `--set bootstrap.overwrite=true` to the upgrade
+  that enables or changes the Webapp. It replaces the `config.yaml` on the
+  volume, including edits made there.
+- With `networkPolicy.enabled`, allow port 9120 from the Ingress controller.
+  [`values-networkpolicy-webapp.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-networkpolicy-webapp.yaml) is a ready-to-adapt example.
+
+The examples below use `config.webapp` directly. Both ways work.
 
 ### Webapp behind an HTTPS Ingress
 

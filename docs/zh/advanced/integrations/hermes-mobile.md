@@ -22,7 +22,8 @@ translation_source:
 切勿将 9120 端口的明文 HTTP 暴露到互联网。
 
 将 `config.webapp.public_url` 设为该地址，`config.dashboard.trusted_proxies` 中只填写代理。
-没有受信任的代理时，会话 Cookie 不会带 `Secure`。
+没有受信任的代理时，会话 Cookie 不会带 `Secure`。这两项也可以通过 Chart 的
+[`webapp` 配置值](listeners.md#webapp-values)设置。
 
 ## 2. 选择登录方式
 

@@ -23,7 +23,8 @@ expose plain HTTP on port 9120 to the internet.
 
 Set `config.webapp.public_url` to that address, and list only the proxy in
 `config.dashboard.trusted_proxies`. Without a trusted proxy the session cookies
-are not marked `Secure`.
+are not marked `Secure`. The chart can fill in both from its
+[`webapp` values](listeners.md#webapp-values).
 
 ## 2. Choose a sign-in method
 

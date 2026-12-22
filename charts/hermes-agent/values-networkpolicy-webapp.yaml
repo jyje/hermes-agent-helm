@@ -1,0 +1,73 @@
+# values-networkpolicy-webapp.yaml
+#
+# The Hermes Webapp (port 9120) behind an HTTPS Ingress while the chart's
+# NetworkPolicy is on.
+#
+# The NetworkPolicy denies all inbound traffic by default, so the Ingress
+# controller needs a rule for port 9120. This overlay assumes a controller that
+# runs as ordinary pods in the `ingress-nginx` namespace and matches it with
+# selectors. A host-network controller is not matched by a selector: use the
+# `ipBlock` rules explained in values-networkpolicy-dashboard.yaml instead, with
+# port 9120.
+#
+# Before installation, create an external Secret named
+# hermes-agent-webapp-oauth in the release namespace, as described in
+# values-webapp-oauth.yaml, with:
+#   OPENAI_API_KEY
+#   HERMES_DASHBOARD_OAUTH_CLIENT_ID
+# Do not commit real values.
+#
+# Replace the hostname, Ingress class, TLS Secret name, proxy address and
+# controller labels.
+#
+#   helm upgrade --install hermes-agent ./charts/hermes-agent \
+#     --namespace hermes-agent --create-namespace \
+#     -f charts/hermes-agent/values-networkpolicy-webapp.yaml --wait
+#
+# Changing `webapp.*` or the hosts later needs `--set bootstrap.overwrite=true`
+# for that upgrade.
+
+webapp:
+  enabled: true
+  # config.webapp.public_url is derived from the Ingress host below.
+  # The real Ingress controller IPs or a CIDR used only by them, never a shared
+  # Pod CIDR.
+  trustedProxies:
+    - "192.0.2.10/32"
+  readinessProbe:
+    enabled: true
+
+extraEnvFrom:
+  - secretRef:
+      name: hermes-agent-webapp-oauth
+
+service:
+  enabled: true
+
+ingress:
+  enabled: true
+  className: your-ingress-class
+  hosts:
+    - host: webapp.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          port: 9120
+  tls:
+    - secretName: webapp-tls
+      hosts:
+        - webapp.example.com
+
+networkPolicy:
+  enabled: true
+  extraIngress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: controller
+      ports:
+        - protocol: TCP
+          port: 9120

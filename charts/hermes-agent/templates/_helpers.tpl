@@ -201,7 +201,8 @@ return value needed. Call as:
 
 {{/*
 Logical ports exposed by the chart Service. An empty explicit list keeps the
-legacy dashboard-only Service byte-for-byte compatible. Callers may parse this
+legacy dashboard-only Service byte-for-byte compatible while the Webapp is off;
+with webapp.enabled it lists the Webapp, plus the dashboard if enabled. Callers may parse this
 list for another Kubernetes port shape, such as containerPorts.
 */}}
 {{- define "hermes-agent.servicePorts" -}}
@@ -213,6 +214,7 @@ list for another Kubernetes port shape, such as containerPorts.
   protocol: {{ .protocol | default "TCP" }}
 {{- end }}
 {{- else -}}
+{{- if or .Values.dashboard.enabled (not .Values.webapp.enabled) -}}
 # Intended for the management dashboard (port 9119). Requires the dashboard
 # to be enabled (HERMES_DASHBOARD=1) with an auth provider configured; it
 # binds 0.0.0.0 inside the container by default (see values-ingress.yaml).
@@ -221,6 +223,46 @@ list for another Kubernetes port shape, such as containerPorts.
   targetPort: {{ .Values.service.port }}
   protocol: TCP
 {{- end }}
+{{- if .Values.webapp.enabled }}
+- name: webapp
+  port: {{ include "hermes-agent.webapp.port" . }}
+  targetPort: {{ include "hermes-agent.webapp.port" . }}
+  protocol: TCP
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
+Port the Webapp listens on: config.webapp.port when set, else webapp.port, so
+the Service and the probe follow the value Hermes actually reads.
+*/}}
+{{- define "hermes-agent.webapp.port" -}}
+{{- $cfg := default (dict) (get (default (dict) .Values.config) "webapp") -}}
+{{- get $cfg "port" | default .Values.webapp.port | int -}}
+{{- end }}
+
+{{/*
+Public URL the Webapp is opened at. An explicit webapp.publicUrl wins;
+otherwise it is the first Ingress host with a path to the Webapp port on this
+chart's Service (https when the Ingress has TLS entries). Empty when neither is
+available.
+*/}}
+{{- define "hermes-agent.webapp.publicUrl" -}}
+{{- if .Values.webapp.publicUrl -}}
+{{- .Values.webapp.publicUrl -}}
+{{- else if .Values.ingress.enabled -}}
+{{- $port := include "hermes-agent.webapp.port" . -}}
+{{- $scheme := ternary "https" "http" (not (empty .Values.ingress.tls)) -}}
+{{- $url := "" -}}
+{{- range $host := .Values.ingress.hosts -}}
+  {{- range $host.paths -}}
+    {{- if and (not $url) (not .service) (eq (toString (int (default $.Values.service.port .port))) $port) -}}
+      {{- $url = printf "%s://%s" $scheme $host.host -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $url -}}
+{{- end -}}
 {{- end }}
 
 {{/*
@@ -599,6 +641,14 @@ spec:
       {{- if .Values.probes.readiness }}
       readinessProbe:
         {{- toYaml .Values.probes.readiness | nindent 8 }}
+      {{- else if and .Values.webapp.enabled .Values.webapp.readinessProbe.enabled }}
+      # Opt-in: Ready only once the Webapp answers its public health endpoint.
+      readinessProbe:
+        httpGet:
+          path: /api/health
+          port: {{ include "hermes-agent.webapp.port" . }}
+        periodSeconds: {{ .Values.webapp.readinessProbe.periodSeconds }}
+        failureThreshold: 3
       {{- else if and .Values.dashboard.enabled .Values.dashboard.readinessProbe.enabled }}
       # Dashboard-aware readiness: the pod only joins the Service once the
       # dashboard listens (first start can take minutes while bundled skills
