@@ -18,7 +18,7 @@ HTTP 路由均需显式启用。StatefulSet 的无头 Service 仅提供 DNS。�
 | 监听器及标签源码 | 默认绑定地址 / 端口 | 消息或数据请求的身份验证 | Chart 配置 |
 | --- | --- | --- | --- |
 | [管理仪表板](https://github.com/NousResearch/hermes-agent/tree/v0.22.2/hermes_cli/dashboard_auth) | 镜像中绑定所有接口，9119 | 通过 basic/OAuth/OIDC 建立会话；非回环绑定必须配置认证提供商。应将登录权限视为等同于 Shell 访问权限。 | `dashboard.enabled`、Service 和 Ingress/HTTPRoute。不受限制的公开访问应使用 OAuth/OIDC；basic 仅用于受信任网络或 VPN。 |
-| [Webapp](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/webapp_listener.py) | 回环地址，9120 | 非回环绑定或使用外部来源时，必须通过仪表板的登录验证。 | `config.webapp` 和显式的 `service.ports`；参见 `values-webapp.yaml`。 |
+| [Webapp](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/webapp_listener.py) | 回环地址，9120 | 非回环绑定或使用外部来源时，必须通过仪表板的登录验证。 | `webapp.enabled`，或 `config.webapp` 加显式的 `service.ports`；参见 [Webapp 配置值](#webapp-values)。 |
 | [OpenAI 兼容 API](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/api_server.py) | 上游为回环地址，8642；Chart 启用后设置为 `0.0.0.0`。 | 即使从回环地址访问，也需要 Bearer 密钥 `API_SERVER_KEY`。 | `apiServer.enabled`、显式的 `service.ports` 和路由。 |
 | [通用 Webhook](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/webhook.py) | 所有接口，8644 | 全局或逐路由配置签名密钥，并根据来源验证签名。 | `webhook.enabled`；路由位于 `/webhooks/<route>`，支持带配置档案前缀的路由。显式指定 Service 端口。 |
 | [A2A](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/plugins/platforms/a2a/security.py) | 回环地址，9900；远程绑定需要令牌。 | 每个对等方的 `A2A_PEER_TOKENS`（具名身份）或共享 `A2A_BEARER_TOKEN`（身份为 `ip:<source-ip>`）。分派时须与 `A2A_TRUSTED_PEERS` 中的身份匹配。 | 自由配置 `config.gateway.platforms.a2a`、主机与端口环境变量及显式 Service；参见 `values-a2a.yaml`。 |
@@ -40,7 +40,7 @@ HTTP 路由均需显式启用。StatefulSet 的无头 Service 仅提供 DNS。�
 Chart 现有的通用 `service.ports` 和路由字段已经支持消息平台的原生接收端。
 Chart 不为每个平台单独增加配置块。启用上游监听器不会自动创建 Kubernetes 路由。
 
-- 非空的 `service.ports` 列表会**替换**原有的仪表板端口。请列出要开放的每个监听器，
+- 非空的 `service.ports` 列表会**替换**仪表板和 Webapp 端口。请列出要开放的每个监听器，
   并将各主机和路径路由到对应端口。
 - WeCom 回调与 BlueBubbles 默认均使用 8645。如果在同一 Pod 中运行两者，请同时
   修改其中一个适配器的监听端口及其 Service 和路由端口。
@@ -78,6 +78,39 @@ kubectl --namespace hermes-agent port-forward --address 127.0.0.1 \
 登录后可访问智能体的工作区和工具。对于设置了 `bootstrap.overwrite: false` 的
 现有 release，请明确更新持久卷中的 `config.yaml` 并重启 Pod。
 仅修改 Helm values 不会替换现有文件。
+
+<a id="webapp-values"></a>
+
+### Webapp 配置值
+
+`webapp` 配置块会设置 `config.webapp`，并在 `service.ports` 为空时向 Service 添加 9120 端口：
+
+```yaml
+webapp:
+  enabled: true
+  trustedProxies:
+    - "192.0.2.10/32"
+
+service:
+  enabled: true
+```
+
+- Webapp 与仪表板共用登录设置，因此请在 `extraEnvFrom` 中保留本页所述的 Secret。
+  没有登录设置时，Webapp 不会启动。
+- `config.webapp.public_url` 取自 `webapp.publicUrl`；为空时，取自第一个包含指向该端口路径的
+  Ingress 主机。Ingress 路径必须写明 `port: 9120`。使用 HTTPRoute 时，请设置
+  `webapp.publicUrl`。如果同时启用仪表板，请显式设置两个 `publicUrl`。
+- Hermes 只有一份受信任代理列表，因此 `webapp.trustedProxies` 会与
+  `dashboard.trustedProxies` 合并。
+- 直接写在 `config.webapp` 或 `config.dashboard` 下的键优先。
+- 设置 `webapp.readinessProbe.enabled: true` 后，`helm --wait` 会等待 Webapp 就绪。
+  此时如果登录设置无效，Pod 将始终无法进入 Ready 状态。
+- 在现有 release 上启用或更改 Webapp 时，请在该次升级中添加
+  `--set bootstrap.overwrite=true`。这会替换持久卷中的 `config.yaml`，包括直接在其中所做的修改。
+- 启用 `networkPolicy.enabled` 时，请允许 Ingress 控制器访问 9120 端口。可直接调整使用的示例是
+  [`values-networkpolicy-webapp.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-networkpolicy-webapp.yaml)。
+
+下面的示例直接使用 `config.webapp`。两种方式都可以。
 
 <a id="webapp-behind-an-https-ingress"></a>
 

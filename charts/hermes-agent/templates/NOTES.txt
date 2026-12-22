@@ -42,6 +42,15 @@ does not trust, so sign-in still works but the session cookies are NOT marked
 Secure. Set dashboard.trustedProxies to your ingress controller's pod CIDR or
 exact pod IP (upstream rejects 0.0.0.0/0).
 {{- end }}
+{{- $cfgWebapp := default (dict) (get (default (dict) .Values.config) "webapp") }}
+{{- $webappURL := get $cfgWebapp "public_url" | default (include "hermes-agent.webapp.publicUrl" .) }}
+{{- $proxies := or .Values.webapp.trustedProxies (and .Values.dashboard.enabled .Values.dashboard.trustedProxies) (get $cfgDash "trusted_proxies") }}
+{{- if and .Values.webapp.enabled (hasPrefix "https://" (toString $webappURL)) (not $proxies) }}
+
+WARNING: the Webapp is served at {{ $webappURL }} but no trusted proxy is set.
+Sign-in still works but the session cookies are NOT marked Secure. Set
+webapp.trustedProxies to the exact IPs of your proxy or a CIDR used only by it.
+{{- end }}
 
 Logs:
    kubectl logs {{ .Values.controller.type }}/{{ include "hermes-agent.fullname" . }} -n {{ .Release.Namespace }} -f

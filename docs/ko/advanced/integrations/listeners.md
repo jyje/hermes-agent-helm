@@ -18,7 +18,7 @@ IPv4와 IPv6를 포함합니다.
 | 리스너와 태그 소스 | 활성화 시 기본 바인딩 / 포트 | 메시지·데이터 요청 인증 | 차트 연결 방식 |
 | --- | --- | --- | --- |
 | [관리 대시보드](https://github.com/NousResearch/hermes-agent/tree/v0.22.2/hermes_cli/dashboard_auth) | 이미지에서 모든 인터페이스, 9119 | basic/OAuth/OIDC 세션. 루프백 외에는 인증 제공자가 필수이며 로그인은 셸 접근과 같습니다. | `dashboard.enabled`, Service, Ingress/HTTPRoute. 제한 없는 공개 노출은 OAuth/OIDC를 사용하고 basic은 신뢰 네트워크·VPN에 한정합니다. |
-| [Webapp](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/webapp_listener.py) | 루프백, 9120 | 루프백 외 바인딩 또는 외부 URL에는 대시보드 로그인 적용 | `config.webapp`과 명시적 `service.ports`. `values-webapp.yaml` 참고 |
+| [Webapp](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/webapp_listener.py) | 루프백, 9120 | 루프백 외 바인딩 또는 외부 URL에는 대시보드 로그인 적용 | `webapp.enabled`, 또는 `config.webapp`과 명시적 `service.ports`. [Webapp 값](#webapp-values) 참고 |
 | [OpenAI 호환 API](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/api_server.py) | 업스트림은 루프백, 8642. 차트는 활성화 시 0.0.0.0으로 설정합니다. | 루프백에서도 필수인 Bearer `API_SERVER_KEY` | `apiServer.enabled`와 명시적 `service.ports` 및 라우팅 |
 | [일반 웹훅](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/webhook.py) | 모든 인터페이스, 8644 | 전역·경로별 서명 시크릿과 소스별 서명 검증 | `webhook.enabled`, `/webhooks/<route>` 및 프로필 접두사 경로. Service 포트를 명시합니다. |
 | [A2A](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/plugins/platforms/a2a/security.py) | 루프백, 9900. 원격 바인딩에는 토큰이 필요합니다. | 피어별 `A2A_PEER_TOKENS`(피어 이름) 또는 공유 `A2A_BEARER_TOKEN`(`ip:<source-ip>`). 작업 요청을 허용하려면 해당 식별자를 `A2A_TRUSTED_PEERS`에 넣습니다. | 자유 형식 `config.gateway.platforms.a2a`, 호스트·포트 환경변수와 명시적 Service. `values-a2a.yaml` 참고 |
@@ -40,7 +40,7 @@ IPv4와 IPv6를 포함합니다.
 수 있습니다. 플랫폼마다 별도 values 블록을 추가하지 않습니다.
 업스트림 리스너를 켜는 것만으로 Kubernetes 라우팅이 생기지는 않습니다.
 
-- 비어 있지 않은 `service.ports`는 기존 대시보드 포트를 **대체**합니다.
+- 비어 있지 않은 `service.ports`는 대시보드와 Webapp 포트를 **대체**합니다.
   노출할 모든 리스너를 포함하고 각 호스트·경로를 해당 포트로 라우팅하세요.
 - WeCom 콜백과 BlueBubbles는 모두 기본값이 8645입니다. 한 Pod에서 둘 다
   실행한다면 한 어댑터의 리스너 포트와 Service·라우팅 포트를 함께 바꾸세요.
@@ -82,6 +82,42 @@ Helm의 대기는 Webapp 리스너를 확인하지 않습니다.
 `bootstrap.overwrite: false`인 기존 릴리스에서는 영속 볼륨의
 `config.yaml`을 직접 갱신하고 Pod를 다시 시작하세요. Helm 값만 바꿔서는
 기존 파일이 교체되지 않습니다.
+
+<a id="webapp-values"></a>
+
+### Webapp 값
+
+`webapp` 블록은 `config.webapp`을 대신 설정하고, `service.ports`가 비어 있으면
+Service에 9120 포트를 추가합니다.
+
+```yaml
+webapp:
+  enabled: true
+  trustedProxies:
+    - "192.0.2.10/32"
+
+service:
+  enabled: true
+```
+
+- Webapp은 대시보드와 로그인 설정을 공유하므로 이 문서의 Secret을 `extraEnvFrom`에
+  그대로 두세요. 로그인 설정이 없으면 Webapp은 시작되지 않습니다.
+- `config.webapp.public_url`은 `webapp.publicUrl` 값을 쓰고, 비어 있으면 이 포트로
+  가는 경로가 있는 첫 Ingress 호스트에서 가져옵니다. Ingress 경로에는 `port: 9120`을
+  적어야 합니다. HTTPRoute를 쓴다면 `webapp.publicUrl`을 직접 설정하세요.
+  대시보드도 함께 켠다면 두 `publicUrl`을 모두 명시하세요.
+- Hermes는 신뢰된 프록시 목록을 하나만 두므로 `webapp.trustedProxies`는
+  `dashboard.trustedProxies`와 합쳐집니다.
+- `config.webapp`이나 `config.dashboard`에 직접 적은 키가 우선합니다.
+- `webapp.readinessProbe.enabled: true`로 두면 `helm --wait`가 Webapp까지 기다립니다.
+  이때 로그인 설정이 동작하지 않으면 Pod는 Ready가 되지 않습니다.
+- 기존 릴리스에서 Webapp을 켜거나 바꿀 때는 해당 업그레이드에
+  `--set bootstrap.overwrite=true`를 추가하세요. 볼륨의 `config.yaml`이 통째로
+  교체되며, 그 안에서 직접 고친 내용도 사라집니다.
+- `networkPolicy.enabled`를 쓴다면 Ingress 컨트롤러에서 9120 포트로 오는 접근을
+  허용하세요. 바로 고쳐 쓸 수 있는 예제는 [`values-networkpolicy-webapp.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-networkpolicy-webapp.yaml)입니다.
+
+아래 예제는 `config.webapp`을 직접 사용합니다. 두 방식 모두 동작합니다.
 
 <a id="webapp-behind-an-https-ingress"></a>
 

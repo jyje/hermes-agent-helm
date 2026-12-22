@@ -20,7 +20,7 @@ StatefulSet のヘッドレス Service は DNS のみを提供します。上流
 | リスナーとタグ付きソース | デフォルトのバインド先 / ポート | メッセージ・データ要求の認証 | チャートの設定 |
 | --- | --- | --- | --- |
 | [管理ダッシュボード](https://github.com/NousResearch/hermes-agent/tree/v0.22.2/hermes_cli/dashboard_auth) | イメージでは全インターフェース、9119 | basic/OAuth/OIDC のセッション認証。ループバック以外にはプロバイダーが必要。サインインはシェルへのアクセスと同等に扱う。 | `dashboard.enabled`、Service と Ingress/HTTPRoute。一般公開には OAuth/OIDC を使用し、basic は信頼できるネットワークや VPN に限定する。 |
-| [Webapp](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/webapp_listener.py) | ループバック、9120 | ループバック以外へのバインド、または外部オリジンを使う場合はダッシュボードの認証が必要。 | `config.webapp` と明示的な `service.ports`。`values-webapp.yaml` を参照。 |
+| [Webapp](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/gateway/webapp_listener.py) | ループバック、9120 | ループバック以外へのバインド、または外部オリジンを使う場合はダッシュボードの認証が必要。 | `webapp.enabled`、または `config.webapp` と明示的な `service.ports`。[Webapp の値](#webapp-values) を参照。 |
 | [OpenAI 互換 API](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/api_server.py) | 上流はループバック、8642。チャートは有効時に `0.0.0.0` を設定する。 | ループバックでも Bearer トークン `API_SERVER_KEY` が必要。 | `apiServer.enabled` と明示的な `service.ports`、ルーティング。 |
 | [汎用 Webhook](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/gateway/platforms/webhook.py) | 全インターフェース、8644 | 全体またはルート単位の署名用シークレットと、送信元に応じた署名検証。 | `webhook.enabled`。ルートは `/webhooks/<route>` 配下で、プロファイルの接頭辞付きルートも使用できる。Service ポートを明示する。 |
 | [A2A](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/plugins/platforms/a2a/security.py) | ループバック、9900。リモート接続にはトークンが必要。 | ピアごとの `A2A_PEER_TOKENS`（名前付きの識別子）または共有 `A2A_BEARER_TOKEN`（`ip:<source-ip>`）。配信するには `A2A_TRUSTED_PEERS` と識別子を一致させる。 | `config.gateway.platforms.a2a`、ホストとポートの環境変数、明示的な Service。`values-a2a.yaml` を参照。 |
@@ -45,7 +45,7 @@ StatefulSet のヘッドレス Service は DNS のみを提供します。上流
 ネイティブ受信機能を構成できます。プラットフォームごとに個別の値ブロックは
 用意していません。上流のリスナーを有効にしても、Kubernetes のルートは作成されません。
 
-- 空でない `service.ports` リストは従来のダッシュボードポートを**置き換えます**。
+- 空でない `service.ports` リストはダッシュボードと Webapp のポートを**置き換えます**。
   公開するすべてのリスナーを含め、各ホストとパスを対応するポートにルーティングしてください。
 - WeCom コールバックと BlueBubbles はどちらもデフォルトが 8645 です。同じ Pod で
   有効にする場合は、片方のリスナーポートと Service・ルーティング側のポートを変更してください。
@@ -90,6 +90,42 @@ URL を共有する必要がない場合は、ローカルのポートフォワ�
 既存のリリースで `bootstrap.overwrite: false` の場合は、永続化された
 `config.yaml` を明示的に更新して Pod を再起動してください。Helm の値だけを変更しても
 既存のファイルは置き換わりません。
+
+<a id="webapp-values"></a>
+
+### Webapp の値
+
+`webapp` ブロックは `config.webapp` を設定し、`service.ports` が空の場合は
+Service に 9120 番ポートを追加します。
+
+```yaml
+webapp:
+  enabled: true
+  trustedProxies:
+    - "192.0.2.10/32"
+
+service:
+  enabled: true
+```
+
+- Webapp はダッシュボードとサインイン設定を共有します。このページで説明する Secret を
+  `extraEnvFrom` に指定してください。サインイン設定がないと Webapp は起動しません。
+- `config.webapp.public_url` には `webapp.publicUrl` が使われます。空の場合は、このポートへの
+  パスを持つ最初の Ingress ホストから導出されます。Ingress のパスには `port: 9120` の指定が
+  必要です。HTTPRoute では `webapp.publicUrl` を設定してください。ダッシュボードも有効にする
+  場合は、両方の `publicUrl` を明示してください。
+- Hermes は信頼するプロキシのリストを 1 つだけ持つため、`webapp.trustedProxies` は
+  `dashboard.trustedProxies` と統合されます。
+- `config.webapp` や `config.dashboard` に直接指定したキーが優先されます。
+- `webapp.readinessProbe.enabled: true` にすると、`helm --wait` が Webapp の起動まで待ちます。
+  この場合、サインイン設定が機能していないと Pod は Ready になりません。
+- 既存のリリースで Webapp を有効化または変更するときは、そのアップグレードに
+  `--set bootstrap.overwrite=true` を追加してください。ボリューム上の `config.yaml` は、
+  直接編集した内容も含めて置き換えられます。
+- `networkPolicy.enabled` を使う場合は、Ingress コントローラーから 9120 番ポートへの通信を
+  許可してください。すぐに調整して使える例は [`values-networkpolicy-webapp.yaml`](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-networkpolicy-webapp.yaml) です。
+
+以下の例では `config.webapp` を直接使います。どちらの方法でも動作します。
 
 <a id="webapp-behind-an-https-ingress"></a>
 

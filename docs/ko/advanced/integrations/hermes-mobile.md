@@ -24,6 +24,7 @@ TLS를 종료하세요. 9120 포트의 평문 HTTP를 인터넷에 노출하지 
 
 `config.webapp.public_url`에 이 주소를 넣고, `config.dashboard.trusted_proxies`에는
 프록시만 적으세요. 신뢰된 프록시가 없으면 세션 쿠키에 `Secure`가 붙지 않습니다.
+두 값은 차트의 [`webapp` 값](listeners.md#webapp-values)으로도 설정할 수 있습니다.
 
 ## 2. 로그인 방식 고르기
 

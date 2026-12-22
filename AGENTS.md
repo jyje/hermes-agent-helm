@@ -50,8 +50,10 @@ as a **Secret**.
 - **No inbound API.** `hermes gateway run` is outbound (messaging platforms) and
   the image is s6-supervised - so don't set `command`/`args` (use the image
   entrypoint), don't add liveness/readiness tied to a listening port by default,
-  and don't create an access Service by default. The only HTTP surface is the
-  optional management `dashboard` (port 9119, sensitive - exposes API keys).
+  and don't create an access Service by default. The main HTTP surface is the
+  opt-in Webapp (`webapp`, port 9120: browser, Desktop, Mobile). The management
+  `dashboard` (port 9119) is deprecated upstream. Signing in to either gives
+  access to the agent's tools and keys, so both stay off by default.
 - **Ship a Helm test.** `templates/tests/` Job with `helm.sh/hook: test`,
   gated by `tests.enabled` (default true), runs a `hermes doctor` style check
   (hermes CLI + docker availability). Run via `helm test`.

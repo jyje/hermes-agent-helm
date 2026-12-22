@@ -171,9 +171,26 @@ so it always merges rather than only filling a gap.
   {{- if $url -}}
     {{- $_ := include "hermes-agent.setConfigDefault" (list $dash "public_url" $url) -}}
   {{- end -}}
-  {{- if .Values.dashboard.trustedProxies -}}
-    {{- $_ := include "hermes-agent.setConfigDefault" (list $dash "trusted_proxies" .Values.dashboard.trustedProxies) -}}
+  {{- $_ := set $config "dashboard" $dash -}}
+{{- end -}}
+{{- if .Values.webapp.enabled -}}
+  {{- $webapp := deepCopy (default (dict) (get $config "webapp")) -}}
+  {{- $_ := include "hermes-agent.setConfigDefault" (list $webapp "enabled" true) -}}
+  {{- $_ := include "hermes-agent.setConfigDefault" (list $webapp "host" "0.0.0.0") -}}
+  {{- $_ := include "hermes-agent.setConfigDefault" (list $webapp "port" (int .Values.webapp.port)) -}}
+  {{- $url := include "hermes-agent.webapp.publicUrl" . -}}
+  {{- if $url -}}
+    {{- $_ := include "hermes-agent.setConfigDefault" (list $webapp "public_url" $url) -}}
   {{- end -}}
+  {{- $_ := set $config "webapp" $webapp -}}
+{{- end -}}
+{{- /* Hermes reads one trusted-proxy list for the dashboard and the Webapp. */ -}}
+{{- $proxies := list -}}
+{{- if .Values.dashboard.enabled -}}{{- $proxies = concat $proxies .Values.dashboard.trustedProxies -}}{{- end -}}
+{{- if .Values.webapp.enabled -}}{{- $proxies = concat $proxies .Values.webapp.trustedProxies -}}{{- end -}}
+{{- if $proxies -}}
+  {{- $dash := deepCopy (default (dict) (get $config "dashboard")) -}}
+  {{- $_ := include "hermes-agent.setConfigDefault" (list $dash "trusted_proxies" (uniq $proxies)) -}}
   {{- $_ := set $config "dashboard" $dash -}}
 {{- end -}}
 {{- if .Values.team.enabled -}}
