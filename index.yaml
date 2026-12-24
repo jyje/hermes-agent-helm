@@ -5,6 +5,40 @@ entries:
       artifacthub.io/category: ai-machine-learning
       artifacthub.io/changes: |
         - kind: "changed"
+          description: "Dependency(image): Update the default Hermes Agent image Update the default Hermes Agent image to v1.1.0."
+      artifacthub.io/license: MIT
+    apiVersion: v2
+    appVersion: v1.1.0
+    created: "2026-12-24T11:47:51.332011766Z"
+    description: "\U0001F469\U0001F3FB\U0001F4BB Hermes Agent on Kubernetes - sign
+      in with Codex/Copilot, run agent teams, stay lightweight.  Run [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+      - a multi-provider LLM agent framework - on Kubernetes. Configure any provider
+      Hermes supports (OpenAI, Anthropic, Gemini, OpenRouter, NVIDIA, or any OpenAI-compatible
+      proxy such as LiteLLM/vLLM) entirely via values.yaml, with a built-in helm test
+      health check. "
+    digest: 6917dcf6cc5df86548b13ca9e34d7897d3cb546791bc33f09b0caff04a870575
+    home: https://github.com/jyje/hermes-agent-helm
+    icon: https://hermes-agent.nousresearch.com/docs/img/logo.png
+    keywords:
+    - hermes
+    - agent
+    - llm
+    - openai-compatible
+    maintainers:
+    - email: jyjeon@outlook.com
+      name: jyje
+    name: hermes-agent
+    sources:
+    - https://github.com/jyje/hermes-agent-helm
+    - https://github.com/NousResearch/hermes-agent
+    type: application
+    urls:
+    - https://jyje.github.io/hermes-agent-helm/hermes-agent-1.36.0.tgz
+    version: 1.36.0
+  - annotations:
+      artifacthub.io/category: ai-machine-learning
+      artifacthub.io/changes: |
+        - kind: "changed"
           description: "Documentation(upgrade): Keep LSP settings on Hermes v1.0.8 Hermes v1.0.8 resets `lsp.enabled: true` and `lsp.install_strategy: auto` when `config.yaml` carri..."
         - kind: "fixed"
           description: "Fix(gemini): Use Gemini Helium in the Gemini example Use the stable `gemini-helium` model instead of `gemini-2.5-flash` in the Gemini overlay, its Argo CD ex..."
@@ -2407,4 +2441,4 @@ entries:
     urls:
     - https://jyje.github.io/hermes-agent-helm/hermes-agent-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-22T12:09:42.345332076Z"
+generated: "2026-12-24T11:47:51.326534997Z"
