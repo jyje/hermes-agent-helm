@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.37.0
+
+### Dependencies
+
+- [#545](https://github.com/jyje/hermes-agent-helm/pull/545) [`5ceab0d`](https://github.com/jyje/hermes-agent-helm/commit/5ceab0dd4b48bdf2a1f73d54973728f45d9e1975) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.1.1.
+
 ## 1.36.0
 
 ### Dependencies
