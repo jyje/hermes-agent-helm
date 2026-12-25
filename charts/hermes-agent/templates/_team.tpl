@@ -154,11 +154,10 @@ Durable accepted team knowledge is mounted at {{ .Values.team.sharedVolume.mount
 
 {{/*
 Merge team-safe conversation settings and identity context into config.yaml.
-The discord/group_sessions_per_user defaults below only fill in a key the
-user hasn't already set under `config:` (see hermes-agent.setConfigDefault) -
-an existing team install that never touched these keys renders byte-identical
-config.yaml; anyone who wants different team-mode Discord behavior can now
-set it themselves. agent.environment_hint is exempt: it's generated from the
+The discord/group_sessions_per_user/bot_loop_guard defaults below only fill in
+a key the user hasn't already set under `config:` (see
+hermes-agent.setConfigDefault); anyone who wants different team-mode behavior
+can set it themselves. agent.environment_hint is exempt: it's generated from the
 team roster (team.members/team.leader/team.identity), not a static default,
 so it always merges rather than only filling a gap.
 */}}
@@ -195,6 +194,18 @@ so it always merges rather than only filling a gap.
 {{- end -}}
 {{- if .Values.team.enabled -}}
   {{- $_ := include "hermes-agent.setConfigDefault" (list $config "group_sessions_per_user" false) -}}
+  {{- /* Hermes' bot loop guard (v1.0.0+) drops a bot's answer to this bot's own
+         reply, which is what every handoff after the first one looks like. A
+         human message resets the hop count only on the bot it reaches, the
+         leader, so the leader's limit is the per-request brake and a member's
+         must span many requests. The guard's message budget is left alone. */ -}}
+  {{- $gateway := deepCopy (default (dict) (get $config "gateway")) -}}
+  {{- $guard := deepCopy (default (dict) (get $gateway "bot_loop_guard")) -}}
+  {{- $_ := include "hermes-agent.setConfigDefault" (list $guard "bot_replies_expect_reply" true) -}}
+  {{- $maxHops := ternary (mul 2 (int .Values.team.protocol.maxHandoffs)) 100 (eq .Values.team.role "leader") -}}
+  {{- $_ := include "hermes-agent.setConfigDefault" (list $guard "max_hops" $maxHops) -}}
+  {{- $_ := set $gateway "bot_loop_guard" $guard -}}
+  {{- $_ := set $config "gateway" $gateway -}}
   {{- if eq (.Values.team.platform | default "discord") "telegram" -}}
   {{- /* Explicit @username mentions route to exactly the named bots, and no
          shared wake word may pull a sibling bot into a handoff. Defaults

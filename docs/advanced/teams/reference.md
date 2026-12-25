@@ -244,6 +244,10 @@ and `march`):
   `DISCORD_THREAD_REQUIRE_MENTION=true`, reply references off, and replied-user
   mentions off make a literal `<@BOT_ID>` in the message body the only next-turn
   trigger.
+- **Hermes' bot loop guard sits behind it.** Team mode adjusts
+  `gateway.bot_loop_guard` so that it admits consecutive handoffs and still
+  stops a runaway exchange. See
+  [The bot loop guard](telegram.md#the-bot-loop-guard).
 
 > **Experimental / upstream-unsupported:** Hermes' official Discord guide says
 > bot-to-bot conversation has no built-in circuit breaker and is not a
@@ -253,8 +257,9 @@ and `march`):
 > support guarantee; keep the bots in a dedicated trusted channel and be ready
 > to stop or scale them down during testing.
 
-The chart only fills in `group_sessions_per_user`, `discord.thread_require_mention`,
-`discord.history_backfill`, and `discord.allow_mentions.*` when `config:`
+The chart only fills in `group_sessions_per_user`, `gateway.bot_loop_guard.*`,
+`discord.thread_require_mention`, `discord.history_backfill`, and
+`discord.allow_mentions.*` when `config:`
 doesn't already set them - an explicit value in your own `config:` always
 wins. `discord.thread_require_mention` and `allow_mentions` are part of the
 loop brake described above; only override them if you understand and accept

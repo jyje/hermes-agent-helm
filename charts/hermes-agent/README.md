@@ -401,9 +401,10 @@ Telegram team examples are render-checked in CI. A live run on a real Telegram
 group completed a full leader, member, leader handoff on two models
 (`nemotron-3-ultra-550b` and `gpt-6-luna`); the evidence is in the comments on
 [#311](https://github.com/jyje/hermes-agent-helm/pull/311). The leader model
-matters: a 30B model answered by itself instead of delegating. Another human
-account being blocked, the loop guard threshold, and several consecutive
-handoffs were not tested.
+matters: a 30B model answered by itself instead of delegating. Several
+consecutive handoffs, a person outside the allowlist, and the loop guard were
+tested only against a local stand-in for Telegram; the live checks are tracked
+in [#367](https://github.com/jyje/hermes-agent-helm/issues/367).
 
 **Example: a Telegram team where every bot signs in to OpenAI Codex.** Each
 release logs in on its own, so no external credential proxy or shared token is
@@ -1032,6 +1033,26 @@ A few more commonly-used ones, current as of image `v1.1.1`:
 
 ## Upgrade notes
 
+### Team mode and the bot loop guard
+
+Hermes v1.0.0 added a rule that drops a bot's answer to your bot's reply. In a
+team, a member silently ignored every handoff after the first one, even for a
+new human request, until the chat had been quiet for 10 minutes. Team mode now
+sets `gateway.bot_loop_guard` so that handoffs continue.
+
+With `bootstrap.overwrite: false`, an existing `config.yaml` does not change.
+After upgrading, run this in every Pod of the team, with `max_hops` at twice
+`team.protocol.maxHandoffs` on the leader and `100` on members:
+
+```bash
+hermes config set gateway.bot_loop_guard.bot_replies_expect_reply true
+hermes config set gateway.bot_loop_guard.max_hops 12
+```
+
+The Telegram team examples also no longer set `TELEGRAM_GROUP_ALLOWED_CHATS`. It
+lets everyone in the group start work, not only `TELEGRAM_ALLOWED_USERS`. Remove
+it from your own values or Secret if you did not intend that.
+
 ### Retired zero-key Nous example
 
 The `values-nous.yaml` overlay has been removed. Hermes v0.22 removed
@@ -1426,7 +1447,7 @@ per example above, each with its `extraEnvFrom`-based secret pattern.
 | team.members | list | Configured members. ApplicationSet users define this once in the common template so every generated release receives the same complete roster. | `[]` |
 | team.name | string | Stable team identifier used in the generated skill and default names. | `""` |
 | team.platform | string | Chat platform the team coordinates on: `discord` or `telegram`. It picks the mention format and the gates team mode enforces (see the chart README, "Agent team"). Every release in one team must use the same platform. | `"discord"` |
-| team.protocol.maxHandoffs | int | Maximum serial leader-to-member handoffs before escalating to a human. | `6` |
+| team.protocol.maxHandoffs | int | Maximum serial leader-to-member handoffs before escalating to a human. The leader's bot loop guard (`gateway.bot_loop_guard.max_hops`) defaults to twice this value. | `6` |
 | team.role | string | This release's team role. | `"member"` |
 | team.sharedVolume.accessModes | list | RWX access modes used only when `create=true`. | `["ReadWriteMany"]` |
 | team.sharedVolume.annotations | object | Annotations to add to the shared PVC, used only when `create=true`. With    `retain: true` the `helm.sh/resource-policy: keep` annotation is always set. | `{}` |

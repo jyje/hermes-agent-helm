@@ -49,8 +49,10 @@ Before deploying, create one Telegram bot per release and:
    changing privacy, remove and re-add the bot so the setting takes effect.
 4. Use a distinct Secret and `TELEGRAM_BOT_TOKEN` for every release. A Telegram
    token cannot be polled concurrently by multiple releases.
-5. Limit human access with the user and group allowlists described above.
-   Include allowed human IDs in each release's Secret or shared routing Secret.
+5. List the people who may start work in `TELEGRAM_ALLOWED_USERS`, in each
+   release's Secret or a shared routing Secret. Everyone else in the group is
+   ignored. Do not add `TELEGRAM_GROUP_ALLOWED_CHATS` unless the whole group may
+   start work: it admits everyone who can post there, listed or not.
 
 Team mode routes work with the literal public bot usernames in its roster. It
 sets `group_sessions_per_user=false`, defaults
@@ -68,10 +70,35 @@ container environment gates:
 The roster protocol serializes work: the leader delegates to one member, waits
 for its result, reviews it, and eventually answers the human without another
 member mention. It limits the number of handoffs and asks agents to stop rather
-than add a follow-up that restarts the exchange. Hermes' per-chat bot-loop guard
-remains enabled as another safeguard. These controls reduce accidental loops;
-they do not substitute for observing a real Telegram exchange before relying on
-the pattern.
+than add a follow-up that restarts the exchange. These controls reduce accidental
+loops; they do not substitute for observing a real Telegram exchange before
+relying on the pattern.
+
+### The bot loop guard
+
+Hermes' own bot loop guard stays on behind the protocol. Since v1.0.0 it also
+drops a bot's answer to your bot's reply, and in a team that is every handoff
+after a member's first one. Team mode therefore sets these defaults, for Telegram and
+Discord alike:
+
+| `gateway.bot_loop_guard` key | Leader | Member | Purpose |
+| --- | --- | --- | --- |
+| `bot_replies_expect_reply` | `true` | `true` | Let a result be answered with the next handoff. |
+| `max_hops` | 2 × `maxHandoffs` | `100` | Stop an exchange that ignores `maxHandoffs`. |
+
+The leader's limit applies to one human request, because a human message resets
+it. A member never sees that message, so its count keeps growing until the chat
+has been quiet for 10 minutes; its limit is higher for that reason. A value in
+your own `config:` wins over these defaults.
+
+The guard's message budget is unchanged: 20 bot messages in 5 minutes, then bot
+messages are dropped for 10 minutes. Hermes v1.1.1 counts each message twice, so
+expect it to stop at about 10. If you raise `maxHandoffs` and use a fast model,
+raise `max_events` as well.
+
+An existing volume keeps its `config.yaml` when `bootstrap.overwrite` is
+`false`. See the
+[upgrade notes](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/README.md#team-mode-and-the-bot-loop-guard).
 
 ### Why Telegram bot messages, not `hermes peer`
 
@@ -87,6 +114,13 @@ if private gateway handoffs are a better fit for your deployment.
 ## Validation status
 
 The values and ApplicationSet examples are render-checked in CI. That validates
-the chart contract, not Telegram delivery. Real bot-to-bot routing, negative
-cases, and screenshots still require a live deployment with operator-provided
-Telegram bots and credentials; no such live proof is claimed by these examples.
+the chart contract, not Telegram delivery.
+
+| Check | How it was tested |
+| --- | --- |
+| One leader, member, leader handoff | Real Telegram group and two models, on Hermes v2026.9.24 ([#311](https://github.com/jyje/hermes-agent-helm/pull/311)) |
+| Several handoffs in a row, a second human request, a person who is not listed, a runaway loop | Real Hermes v1.1.1 gateways with the chart's config, against a local stand-in for the Telegram API and scripted model replies |
+| The leader model stopping at `maxHandoffs` by itself | Not tested |
+
+The second row is not proof of delivery on real Telegram. The remaining live
+checks are tracked in [#367](https://github.com/jyje/hermes-agent-helm/issues/367).

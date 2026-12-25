@@ -19,8 +19,9 @@
 #      team.sharedVolume.storageClass below.
 #   3. Create a common Secret `hermes-team-telegram-routing` with the
 #      deployment's human allowlist and group, as env vars:
-#        TELEGRAM_ALLOWED_USERS, TELEGRAM_GROUP_ALLOWED_CHATS,
-#        TELEGRAM_HOME_CHANNEL
+#        TELEGRAM_ALLOWED_USERS, TELEGRAM_HOME_CHANNEL
+#      Add TELEGRAM_GROUP_ALLOWED_CHATS only to let everyone who can post in
+#      the group start work; it admits people TELEGRAM_ALLOWED_USERS leaves out.
 #   4. Create one private Secret per agent holding its provider key and its
 #      own TELEGRAM_BOT_TOKEN. Names are listed under botSecret below.
 #

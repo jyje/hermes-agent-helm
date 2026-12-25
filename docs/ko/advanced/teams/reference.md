@@ -237,6 +237,9 @@ spec:
   `DISCORD_ALLOW_BOTS=mentions`, `DISCORD_THREAD_REQUIRE_MENTION=true`,
   reply-reference 끄기, replied-user 멘션 끄기를 함께 써서 메시지 본문의 실제
   `<@BOT_ID>`만 다음 봇 턴을 시작하게 합니다.
+- **그 뒤에는 Hermes의 봇 루프 가드가 있습니다.** 팀 모드는 연속 핸드오프는
+  받아들이고 폭주하는 대화는 멈추도록 `gateway.bot_loop_guard`를 조정합니다.
+  [봇 루프 가드](telegram.md#봇-루프-가드)를 참고하세요.
 
 > **실험적 / upstream 미지원:** Hermes 공식 Discord 가이드는 봇 대 봇 대화에
 > 내장 circuit breaker가 없으며 지원 토폴로지가 아니라고 명시합니다. 이 레시피는
@@ -245,7 +248,7 @@ spec:
 > 지원 보장이 아닙니다. 전용 신뢰 채널에서 시험하고 필요하면 즉시 봇을 중지하거나
 > scale down할 준비를 하세요.
 
-차트는 `group_sessions_per_user`, `discord.thread_require_mention`,
+차트는 `group_sessions_per_user`, `gateway.bot_loop_guard.*`, `discord.thread_require_mention`,
 `discord.history_backfill`, `discord.allow_mentions.*`를 `config:`에서 아직
 설정하지 않은 경우에만 채웁니다 — 여러분이 `config:`에 직접 넣은 값이 항상
 우선합니다. `discord.thread_require_mention`과 `allow_mentions`는 위에서 설명한

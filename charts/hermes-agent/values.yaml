@@ -188,6 +188,8 @@ team:
   #  `mentionEnv`.
   protocol:
     # -- Maximum serial leader-to-member handoffs before escalating to a human.
+    # The leader's bot loop guard (`gateway.bot_loop_guard.max_hops`) defaults to
+    # twice this value.
     maxHandoffs: 6
   skill:
     # -- Mount the shared team roster and protocol as a read-only skill.

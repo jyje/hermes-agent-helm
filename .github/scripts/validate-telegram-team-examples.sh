@@ -30,6 +30,25 @@ assert_telegram_team() {
   yq -e '.telegram.mention_patterns | length == 0' <<<"$config" >/dev/null
 }
 
+# Hermes' bot loop guard drops every handoff after the first one unless team mode
+# says otherwise. The leader's hop limit follows maxHandoffs; a member's does not,
+# because a human message never resets it there.
+assert_loop_guard() {
+  local values=$1 hops=$2
+  shift 2
+  helm template loop-guard "$CHART" -f "$values" "$@" --show-only templates/configmap.yaml \
+    | yq -e ".data.\"config.yaml\" | from_yaml | .gateway.bot_loop_guard | (.bot_replies_expect_reply == true and .max_hops == $hops)" >/dev/null
+}
+
+# TELEGRAM_GROUP_ALLOWED_CHATS admits everyone in the group, so the team examples
+# must not ship it next to a user allowlist.
+assert_no_group_wide_access() {
+  if helm template group-access "$CHART" -f "$1" | grep -q TELEGRAM_GROUP_ALLOWED_CHATS; then
+    echo "::error::$1 must not set TELEGRAM_GROUP_ALLOWED_CHATS"
+    exit 1
+  fi
+}
+
 # A member's result only reaches the leader when it starts with the leader's
 # exact mention (another bot's message without it is ignored by design), so the
 # member hint and the roster skill must both say so.
@@ -76,6 +95,16 @@ assert_telegram_team telegram-member "$CHART/values-telegram-team-member.yaml"
 assert_result_returns_to_leader "$CHART/values-telegram-team-member.yaml" \
   "$CHART/values-telegram-team-leader.yaml" '@hermes_august_bot'
 assert_leader_delegates_without_a_tool "$CHART/values-telegram-team-leader.yaml"
+
+echo "[telegram-team] keeping consecutive handoffs open in the bot loop guard"
+for platform in telegram-team team; do
+  assert_loop_guard "$CHART/values-$platform-leader.yaml" 12
+  assert_loop_guard "$CHART/values-$platform-leader.yaml" 20 --set team.protocol.maxHandoffs=10
+  assert_loop_guard "$CHART/values-$platform-member.yaml" 100
+done
+assert_loop_guard "$CHART/values-telegram-team-member.yaml" 7 --set config.gateway.bot_loop_guard.max_hops=7
+assert_no_group_wide_access "$CHART/values-telegram-team-leader.yaml"
+assert_no_group_wide_access "$CHART/values-telegram-team-member.yaml"
 
 echo "[telegram-team] rejecting operator overrides of enforced routing gates"
 if helm template invalid-telegram-team "$CHART" \
