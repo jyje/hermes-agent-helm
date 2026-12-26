@@ -272,7 +272,7 @@ helm upgrade --install hermes-builder ./charts/hermes-agent \
 领导者与多个成员的配置使用 [`values-team-leader.yaml`](values-team-leader.yaml) 和 [`values-team-member.yaml`](values-team-member.yaml)。参考协议每次只处理一个明确的机器人提及，将任务、结果与审核全部保留在 Discord 线程中。团队模式为每个 Pod 挂载共享的成员名单与协议技能 ConfigMap。领导者 release 只创建一次该 ConfigMap 和 RWX 知识 PVC；成员按名称引用并只读挂载。PVC 保存持久共享知识，不用于传递任务、状态或结果。ApplicationSet 示例只声明一次成员名单和公共策略，每项仅提供身份、角色与私有 Secret 名称。
 各智能体仍可用 `file`、`memory` 工具处理自身工作；禁止的是通过文件、记忆、钩子或后台工作进行智能体之间的任务交接。
 
-Telegram 团队请设置 `team.platform: telegram`，使用按角色划分的 Telegram values 文件，并参阅 [Telegram 团队指南](../../docs/advanced/teams/telegram.md)。指南涵盖单机器人共享助手模式、BotFather 设置、每个 release 的 Secret、提及路由、防循环措施以及 ArgoCD ApplicationSet。Telegram 团队示例在 CI 中做了渲染检查。在真实的 Telegram 群组中，使用两个模型（`nemotron-3-ultra-550b` 和 `gpt-6-luna`）完整跑通了「领导者、成员、领导者」的交接，证据见 [#311](https://github.com/jyje/hermes-agent-helm/pull/311) 的评论。领导者的模型很关键：一个 30B 模型没有委派，而是自己作答。另一个人类账号被拦截的情况、循环保护阈值以及连续多次交接尚未测试。
+Telegram 团队请设置 `team.platform: telegram`，使用按角色划分的 Telegram values 文件，并参阅 [Telegram 团队指南](../../docs/advanced/teams/telegram.md)。指南涵盖单机器人共享助手模式、BotFather 设置、每个 release 的 Secret、提及路由、防循环措施以及 ArgoCD ApplicationSet。Telegram 团队示例在 CI 中做了渲染检查。在真实的 Telegram 群组中，使用两个模型（`nemotron-3-ultra-550b` 和 `gpt-6-luna`）完整跑通了「领导者、成员、领导者」的交接，证据见 [#311](https://github.com/jyje/hermes-agent-helm/pull/311) 的评论。领导者的模型很关键：一个 30B 模型没有委派，而是自己作答。连续多次交接、不在允许列表中的人以及循环保护，仅在本地的 Telegram 替代服务器上测试过；真实环境的检查在 [#367](https://github.com/jyje/hermes-agent-helm/issues/367) 中跟踪。
 
 **示例：每个机器人都登录 OpenAI Codex 的 Telegram 团队。** 每个 release 各自登录，不涉及外部凭据代理或共享令牌。把三个机器人令牌放进 Secret（`tg-august`、`tg-may`、`tg-march`，各含一个 `TELEGRAM_BOT_TOKEN` 键），然后在按角色划分的 values 文件之上叠加一个覆盖文件：
 
@@ -584,6 +584,25 @@ config:
 > **无法通过环境变量配置：** 上下文压缩、回退提供商及提供商路由只存在于 `config.yaml`（`.Values.config`）中，没有对应环境变量。
 
 ## 升级说明
+
+### 团队模式与机器人循环保护
+
+Hermes v1.0.0 新增了一条规则：当另一个机器人回应您的机器人的回复时，该消息会被丢弃。
+因此，团队成员会静默忽略第一次之后的所有交接，即使有人提出新的请求也是如此，直到聊天
+安静 10 分钟才会恢复。现在，团队模式会设置 `gateway.bot_loop_guard`，使交接能够继续。
+
+当 `bootstrap.overwrite: false` 时，现有的 `config.yaml` 不会改变。升级后，请在团队的
+每个 Pod 中运行以下命令。`max_hops` 在领导者上为 `team.protocol.maxHandoffs` 的 2 倍，
+在成员上为 `100`：
+
+```bash
+hermes config set gateway.bot_loop_guard.bot_replies_expect_reply true
+hermes config set gateway.bot_loop_guard.max_hops 12
+```
+
+Telegram 团队示例也不再设置 `TELEGRAM_GROUP_ALLOWED_CHATS`。该值会让群组中的所有人都能
+发起工作，而不仅限于 `TELEGRAM_ALLOWED_USERS` 中的人。如果这不是您的本意，请从自己的
+values 或 Secret 中将其移除。
 
 ### 移除无需密钥的 Nous 示例
 
@@ -903,7 +922,7 @@ Hermes 已支持的设置无需修改 Chart，参阅[透传原则](#配置模型
 | team.members | list | Configured members. ApplicationSet users define this once in the common template so every generated release receives the same complete roster. | `[]` |
 | team.name | string | Stable team identifier used in the generated skill and default names. | `""` |
 | team.platform | string | Chat platform the team coordinates on: `discord` or `telegram`. It picks the mention format and the gates team mode enforces (see the chart README, "Agent team"). Every release in one team must use the same platform. | `"discord"` |
-| team.protocol.maxHandoffs | int | Maximum serial leader-to-member handoffs before escalating to a human. | `6` |
+| team.protocol.maxHandoffs | int | Maximum serial leader-to-member handoffs before escalating to a human. The leader's bot loop guard (`gateway.bot_loop_guard.max_hops`) defaults to twice this value. | `6` |
 | team.role | string | This release's team role. | `"member"` |
 | team.sharedVolume.accessModes | list | RWX access modes used only when `create=true`. | `["ReadWriteMany"]` |
 | team.sharedVolume.annotations | object | Annotations to add to the shared PVC, used only when `create=true`. With    `retain: true` the `helm.sh/resource-policy: keep` annotation is always set. | `{}` |

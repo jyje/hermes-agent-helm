@@ -14,7 +14,8 @@
 #   TELEGRAM_REPLY_TO_MODE=off           replies carry no reply reference
 # and defaults telegram.exclusive_bot_mentions=true (only the named bots act)
 # and telegram.mention_patterns=[] (no shared wake word). Hermes' own bot loop
-# guard (gateway.bot_loop_guard) stays on as a second line of defence.
+# guard (gateway.bot_loop_guard) stays on as a second line of defence; team mode
+# only relaxes its reply rule, which would drop a member's second handoff.
 #
 # BotFather, for EVERY bot in the team:
 #   - Create a separate bot. Never reuse one token across releases: Telegram
@@ -101,12 +102,12 @@ env:
 extraEnv:
   # Humans allowed to start work (numeric IDs). Other team bots do not need to
   # be listed: TELEGRAM_ALLOW_BOTS=mentions admits them when they mention us.
+  # Everyone else in the group is ignored. To let the whole group start work,
+  # add TELEGRAM_GROUP_ALLOWED_CHATS with the group ID: it admits every person
+  # who can post there, listed above or not.
   - name: TELEGRAM_ALLOWED_USERS
     value: "111111111"
-  # The shared team group.
-  - name: TELEGRAM_GROUP_ALLOWED_CHATS
-    value: "-1001234567890"
-  # Same group as the home channel. Without it Hermes posts a "no home channel
+  # The shared team group. Without a home channel Hermes posts a "no home channel
   # is set" notice into the group on the member's first message, and the device
   # login and ready messages (auth.deviceFlow.notify / readyNotify) have nowhere
   # to go.

@@ -390,8 +390,9 @@ Telegram 팀에는 `team.platform: telegram`과 역할별 values 예제를 사�
 예제 렌더는 CI에서 검사합니다. 실제 Telegram 그룹에서 라이브로 두 모델(`nemotron-3-ultra-550b`,
 `gpt-6-luna`)의 리더, 멤버, 리더 핸드오프를 끝까지 확인했고, 증거는
 [#311](https://github.com/jyje/hermes-agent-helm/pull/311)의 댓글에 있습니다. 리더 모델이
-중요합니다. 30B 모델은 위임하지 않고 스스로 답했습니다. 다른 사람 계정 차단, 루프 가드 임계값,
-연속 핸드오프는 시험하지 않았습니다.
+중요합니다. 30B 모델은 위임하지 않고 스스로 답했습니다. 연속 핸드오프,
+허용 목록에 없는 사람, 루프 가드는 로컬의 Telegram 대역 서버로만 시험했습니다. 라이브 확인은
+[#367](https://github.com/jyje/hermes-agent-helm/issues/367)에서 추적합니다.
 
 **예제: 모든 봇이 OpenAI Codex에 로그인하는 Telegram 팀.** 릴리스마다 독립적으로 로그인하므로
 외부 자격증명 프록시나 공유 토큰이 필요 없습니다. 봇 토큰 3개를 Secret(`tg-august`, `tg-may`,
@@ -983,6 +984,26 @@ HERMES_YOLO_MODE/승인 모드 설정과 함께 사용하세요(전체 내용은
 
 ## 업그레이드 노트
 
+### 팀 모드와 봇 루프 가드
+
+Hermes v1.0.0에는 내 봇의 답장에 다른 봇이 다시 답하면 그 메시지를 버리는 규칙이
+추가되었습니다. 이 때문에 팀의 멤버가 두 번째 이후의 핸드오프를 조용히 무시했습니다.
+사람이 새로 요청해도 마찬가지였고, 대화방이 10분간 조용해야 풀렸습니다. 이제 팀 모드가
+핸드오프가 이어지도록 `gateway.bot_loop_guard`를 설정합니다.
+
+`bootstrap.overwrite: false`라면 기존 `config.yaml`은 바뀌지 않습니다. 업그레이드한 뒤
+팀의 모든 Pod에서 다음을 실행하세요. `max_hops`는 리더에서 `team.protocol.maxHandoffs`의
+2배, 멤버에서 `100`입니다.
+
+```bash
+hermes config set gateway.bot_loop_guard.bot_replies_expect_reply true
+hermes config set gateway.bot_loop_guard.max_hops 12
+```
+
+Telegram 팀 예제에서는 `TELEGRAM_GROUP_ALLOWED_CHATS`도 뺐습니다. 이 값은
+`TELEGRAM_ALLOWED_USERS`에 있는 사람뿐 아니라 그룹의 모든 사람이 작업을 시작할 수 있게
+합니다. 의도한 설정이 아니라면 사용 중인 values나 Secret에서도 제거하세요.
+
 ### 외부 키 없는 Nous 예제 종료
 
 `values-nous.yaml` 오버레이를 제거했습니다. Hermes v0.22는
@@ -1370,7 +1391,7 @@ Hermes 자체가 이미 지원하는 설정이라면 차트 변경은 전혀 필
 | team.members | list | Configured members. ApplicationSet users define this once in the common template so every generated release receives the same complete roster. | `[]` |
 | team.name | string | Stable team identifier used in the generated skill and default names. | `""` |
 | team.platform | string | Chat platform the team coordinates on: `discord` or `telegram`. It picks the mention format and the gates team mode enforces (see the chart README, "Agent team"). Every release in one team must use the same platform. | `"discord"` |
-| team.protocol.maxHandoffs | int | Maximum serial leader-to-member handoffs before escalating to a human. | `6` |
+| team.protocol.maxHandoffs | int | Maximum serial leader-to-member handoffs before escalating to a human. The leader's bot loop guard (`gateway.bot_loop_guard.max_hops`) defaults to twice this value. | `6` |
 | team.role | string | This release's team role. | `"member"` |
 | team.sharedVolume.accessModes | list | RWX access modes used only when `create=true`. | `["ReadWriteMany"]` |
 | team.sharedVolume.annotations | object | Annotations to add to the shared PVC, used only when `create=true`. With    `retain: true` the `helm.sh/resource-policy: keep` annotation is always set. | `{}` |

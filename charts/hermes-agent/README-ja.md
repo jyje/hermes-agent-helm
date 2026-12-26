@@ -272,7 +272,7 @@ helm upgrade --install hermes-builder ./charts/hermes-agent \
 リーダーと複数のメンバーには [`values-team-leader.yaml`](values-team-leader.yaml) と [`values-team-member.yaml`](values-team-member.yaml) を使用します。このプロトコルは明示的なボットメンションを 1 件ずつ処理し、すべてのタスク、結果、レビューを Discord スレッドに残します。チームモードでは、共通のメンバー一覧とプロトコルのスキル ConfigMap を各 Pod にマウントします。リーダーのリリースが ConfigMap と RWX 知識 PVC を一度だけ作成し、メンバーは名前で参照して読み取り専用でマウントします。PVC は永続的な共有知識を保存しますが、タスク、状態、結果の引き継ぎには使用しません。ApplicationSet の例では、メンバー一覧と共通ポリシーを一度だけ宣言し、各項目にはアイデンティティ、役割、専用 Secret 名だけを指定します。
 `file` と `memory` ツールセットは各エージェント自身の作業には利用できます。禁止するのは、ファイル、メモリ、フック、バックグラウンド処理を使ったエージェント間の引き継ぎです。
 
-Telegram のチームでは `team.platform: telegram` を設定し、役割ごとの Telegram 用 values ファイルを使い、[Telegram チームガイド](../../docs/advanced/teams/telegram.md)に従ってください。1 つのボットを共有するアシスタント構成、BotFather の設定、リリースごとの Secret、メンションのルーティング、ループ防止、ArgoCD ApplicationSet を扱っています。Telegram チームのサンプルは CI でレンダリングを確認しています。実際の Telegram グループでの実行では、2 つのモデル（`nemotron-3-ultra-550b` と `gpt-6-luna`）でリーダー、メンバー、リーダーの引き継ぎを最後まで完了しました。記録は [#311](https://github.com/jyje/hermes-agent-helm/pull/311) のコメントにあります。リーダーのモデルは重要で、30B のモデルは委任せずに自分で回答しました。別の人間アカウントがブロックされる場合、ループガードのしきい値、連続する複数の引き継ぎは検証していません。
+Telegram のチームでは `team.platform: telegram` を設定し、役割ごとの Telegram 用 values ファイルを使い、[Telegram チームガイド](../../docs/advanced/teams/telegram.md)に従ってください。1 つのボットを共有するアシスタント構成、BotFather の設定、リリースごとの Secret、メンションのルーティング、ループ防止、ArgoCD ApplicationSet を扱っています。Telegram チームのサンプルは CI でレンダリングを確認しています。実際の Telegram グループでの実行では、2 つのモデル（`nemotron-3-ultra-550b` と `gpt-6-luna`）でリーダー、メンバー、リーダーの引き継ぎを最後まで完了しました。記録は [#311](https://github.com/jyje/hermes-agent-helm/pull/311) のコメントにあります。リーダーのモデルは重要で、30B のモデルは委任せずに自分で回答しました。連続する複数の引き継ぎ、許可リストにない人、ループガードは、ローカルに用意した Telegram の代替サーバーでのみ検証しました。実環境での確認は [#367](https://github.com/jyje/hermes-agent-helm/issues/367) で追跡しています。
 
 **例: すべてのボットが OpenAI Codex にログインする Telegram チーム。** 各リリースが個別にログインするため、外部の認証プロキシや共有トークンは使いません。3 つのボットトークンを Secret（`tg-august`、`tg-may`、`tg-march`。それぞれ `TELEGRAM_BOT_TOKEN` キーを持つ）に入れ、役割ごとの values ファイルに 1 つのオーバーレイを重ねます。
 
@@ -585,6 +585,28 @@ config:
 > **環境変数では設定できない項目:** コンテキスト圧縮、フォールバックプロバイダー、プロバイダールーティングは `.Values.config` の `config.yaml` でのみ設定します。対応する環境変数はありません。
 
 ## アップグレードノート
+
+### チームモードとボットループガード
+
+Hermes v1.0.0 では、自分のボットの返信に別のボットが返した応答を破棄するルールが
+追加されました。そのため、チームのメンバーは 2 回目以降の引き継ぎを何も知らせずに
+無視していました。人間が新しく依頼しても同じで、チャットが 10 分間静かになるまで
+解除されませんでした。チームモードは、引き継ぎが続くように
+`gateway.bot_loop_guard` を設定するようになりました。
+
+`bootstrap.overwrite: false` では、既存の `config.yaml` は変わりません。
+アップグレード後に、チームのすべての Pod で次を実行してください。`max_hops` は、
+リーダーでは `team.protocol.maxHandoffs` の 2 倍、メンバーでは `100` です。
+
+```bash
+hermes config set gateway.bot_loop_guard.bot_replies_expect_reply true
+hermes config set gateway.bot_loop_guard.max_hops 12
+```
+
+Telegram チームのサンプルからは `TELEGRAM_GROUP_ALLOWED_CHATS` も削除しました。
+この値を設定すると、`TELEGRAM_ALLOWED_USERS` の人だけでなく、グループの全員が作業を
+開始できます。意図した設定でなければ、お使いの values や Secret からも削除して
+ください。
 
 ### キー不要の Nous サンプルの廃止
 
@@ -918,7 +940,7 @@ ArgoCD でデプロイする場合は [`examples/argocd/`](../../examples/argocd
 | team.members | list | Configured members. ApplicationSet users define this once in the common template so every generated release receives the same complete roster. | `[]` |
 | team.name | string | Stable team identifier used in the generated skill and default names. | `""` |
 | team.platform | string | Chat platform the team coordinates on: `discord` or `telegram`. It picks the mention format and the gates team mode enforces (see the chart README, "Agent team"). Every release in one team must use the same platform. | `"discord"` |
-| team.protocol.maxHandoffs | int | Maximum serial leader-to-member handoffs before escalating to a human. | `6` |
+| team.protocol.maxHandoffs | int | Maximum serial leader-to-member handoffs before escalating to a human. The leader's bot loop guard (`gateway.bot_loop_guard.max_hops`) defaults to twice this value. | `6` |
 | team.role | string | This release's team role. | `"member"` |
 | team.sharedVolume.accessModes | list | RWX access modes used only when `create=true`. | `["ReadWriteMany"]` |
 | team.sharedVolume.annotations | object | Annotations to add to the shared PVC, used only when `create=true`. With    `retain: true` the `helm.sh/resource-policy: keep` annotation is always set. | `{}` |
