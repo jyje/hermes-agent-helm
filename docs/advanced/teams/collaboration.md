@@ -10,17 +10,16 @@ description: Pair collaboration and handoff protocol.
 > TL;DR: A [team](reference.md) groups several single instances into **one shared
 > channel**. *Collaboration* is the next step: letting those agents **hand the
 > conversation to each other by `@mention`** - and, crucially, **stopping** them
-> from ping-ponging forever. Hermes has no built-in bot-to-bot turn limiter, so
-> the brake is a prompt contract plus four Discord env knobs.
+> from ping-ponging forever. The brake is a prompt contract plus four Discord env
+> knobs, with Hermes' own bot loop guard behind them.
 
 This page is the concrete recipe behind the "honest status" note in
 [Hermes teams](reference.md#how-a-team-shares-context): direct agent-to-agent awareness
 is still evolving upstream. A **`@mention` handoff between two role-scoped
 agents in a shared channel** has been observed working with the safeguards
-below, but upstream documents bot-to-bot conversation as an unsupported
-topology with no built-in circuit breaker. Treat this as an experimental
-recipe, keep a manual stop path, and validate your exact image/platform
-configuration. Below is the two-agent pair used for that test.
+below. Treat this as an experimental recipe, keep a manual stop path, and
+validate your exact image/platform configuration. Below is the two-agent pair
+used for that test.
 
 ---
 
@@ -96,6 +95,9 @@ config:
     history_backfill: true
     history_backfill_limit: 50
 ```
+
+Every agent also needs the [bot loop guard settings](#hermes-bot-loop-guard).
+Without them, only the first handoff in a thread gets an answer.
 
 Without `group_sessions_per_user: false`, a bot may receive the partner's
 mention in a session that does not contain the human's earlier turn. Backfill
@@ -192,11 +194,12 @@ command above.
 
 ## The loop brake (why, and the four knobs)
 
-Hermes has **no built-in bot-to-bot turn limiter**. Two agents that can see and
-@mention each other will, by default, ping-pong forever - each reply re-triggers
-the partner. The prompt contract above asks them to stop; these four Discord env
-vars make "stop" actually possible by ensuring a partner fires **only on an
-explicit `<@id>` in the message body**, nothing else.
+Two agents that can see and @mention each other can keep re-triggering each
+other. Hermes' [bot loop guard](#hermes-bot-loop-guard) cuts such an exchange
+off, but only by dropping messages, so the task ends without an answer. Use it as
+the backstop. The prompt contract above asks the agents to stop; these four
+Discord env vars make "stop" actually possible by ensuring a partner fires **only
+on an explicit `<@id>` in the message body**, nothing else.
 
 | Env var | Value | Why it matters |
 | --- | --- | --- |
@@ -215,6 +218,42 @@ These are **real environment variables** read directly by the Discord adapter
 (`os.getenv`). Unlike `require_mention` / `allowed_channels`, they are **not**
 bridged from the `config.yaml` `discord:` block - so they must be set as `env` /
 `extraEnv`, not under `config`.
+
+### Hermes' bot loop guard
+
+Since v1.0.0, Hermes drops a bot's answer to your bot's own reply. In a thread,
+that is every handoff after the first one. A follow-up request in the same thread
+does not help, because the partner never sees the human's message. It stays
+blocked until the thread has been quiet for 10 minutes. A new request in the
+channel works, because Hermes opens a new thread for it.
+
+Set both keys on **every** agent. Either one alone still cuts the exchange short:
+
+```yaml
+config:
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
+```
+
+| Key | Hermes default | Here | Purpose |
+| --- | --- | --- | --- |
+| `bot_replies_expect_reply` | `false` | `true` | Let a result be answered with the next handoff. |
+| `max_hops` | `4` | `20` | Bot messages an agent accepts in one exchange before it stops answering. |
+
+A human message resets the count only on the agent it mentions. The partner keeps
+counting across requests in that thread until it has been quiet for 10 minutes.
+Raise `max_hops` if you keep one thread busy for more than 20 handoffs.
+
+The guard also has a message budget: 20 bot messages in 5 minutes, then bot
+messages are dropped for 10 minutes. Hermes v1.1.1 counts each message twice, so
+expect it to stop at about 10. With a fast model and long exchanges, raise
+`max_events` as well.
+
+An existing volume keeps its `config.yaml` when `bootstrap.overwrite` is `false`
+(the default). See the
+[upgrade notes](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/README.md#team-mode-and-the-bot-loop-guard).
 
 ### How a turn ends
 
@@ -263,6 +302,10 @@ you can watch before trusting it unattended.
 | Stop *sending* a native reply-reference that would silently mention the partner back | `DISCORD_REPLY_TO_MODE=off` | `TELEGRAM_REPLY_TO_MODE=off` | not applicable: Slack has no separate reply-reference mention; `SLACK_STRICT_MENTION=true` already closes the "reply in a bot's thread" auto-trigger |
 | Never treat an inbound reply-reference as an implicit mention | `DISCORD_ALLOW_MENTION_REPLIED_USER=false` | covered by `TELEGRAM_REPLY_TO_MODE=off` on the sending side: there is no separate inbound flag | covered by `SLACK_STRICT_MENTION=true` |
 
+The [bot loop guard](#hermes-bot-loop-guard) applies to all three platforms, so
+both examples below set it. In a Telegram group or a Slack channel it counts for
+the whole group or channel, not per thread. Raise `max_hops` for a busy one.
+
 Telegram and Slack each fold what takes four knobs on Discord into three (Telegram)
 or two (Slack) - the platforms have less surface area for an implicit mention
 to sneak in, not less protection.
@@ -287,6 +330,10 @@ config:
       depends on. When a topic reaches a natural conclusion, do NOT mention
       builder - address the human instead and end your turn.
   group_sessions_per_user: false
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
 ```
 
 ```yaml
@@ -326,6 +373,10 @@ config:
       conclusion, do NOT mention builder - address the human instead and end
       your turn.
   group_sessions_per_user: false
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
 ```
 
 ```yaml
@@ -376,6 +427,8 @@ the roster stays easy to edit.
 - the four loop-brake knobs above
 - `config.group_sessions_per_user: false` and Discord history backfill - one
   visible thread transcript across human and bot senders
+- `config.gateway.bot_loop_guard`: both keys from
+  [the bot loop guard](#hermes-bot-loop-guard)
 
 **Per agent** (unique):
 - `releaseName` / `metadata.name`: must be unique (the
@@ -447,6 +500,10 @@ spec:
               discord:
                 history_backfill: true
                 history_backfill_limit: 50
+              gateway:
+                bot_loop_guard:
+                  bot_replies_expect_reply: true
+                  max_hops: 20
               agent:
                 environment_hint: |
                   You are "{{name}}". Your job is to {{role}}. Your partner is
@@ -482,6 +539,7 @@ if you'd rather see both releases spelled out.
 - [ ] One bot per agent, **all invited to the same channel**, Message Content Intent on.
 - [ ] Every agent shares `DISCORD_HOME_CHANNEL` and `DISCORD_ALLOWED_USERS`.
 - [ ] All four loop-brake knobs set on **every** agent (`env`/`extraEnv`, not `config`).
+- [ ] `config.gateway.bot_loop_guard` set on **every** agent, both keys.
 - [ ] `group_sessions_per_user: false` and Discord history backfill set on every
       agent so the thread, rather than sender-isolated sessions, carries context.
 - [ ] Each `environment_hint` names the **partner's** user ID and includes the "stop when done" instruction.

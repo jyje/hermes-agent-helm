@@ -52,6 +52,12 @@ spec:
             thread_require_mention: true
             history_backfill: true
             history_backfill_limit: 50
+          # Let more than one handoff through per thread (Hermes v1.0.0+). Both
+          # keys, on both agents; the guard still stops a runaway exchange.
+          gateway:
+            bot_loop_guard:
+              bot_replies_expect_reply: true
+              max_hops: 20
           agent:
             # Names the PARTNER (builder) and how to hand over / stop.
             environment_hint: |
@@ -115,6 +121,11 @@ spec:
             thread_require_mention: true
             history_backfill: true
             history_backfill_limit: 50
+          # Same bot loop guard settings as planner.
+          gateway:
+            bot_loop_guard:
+              bot_replies_expect_reply: true
+              max_hops: 20
           agent:
             environment_hint: |
               You are "builder", one of two collaborating Hermes agents in this
