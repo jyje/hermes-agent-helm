@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.37.1
+
+### Fixes
+
+- [#548](https://github.com/jyje/hermes-agent-helm/pull/548) [`9b26baf`](https://github.com/jyje/hermes-agent-helm/commit/9b26baf5206651f630751f5c665c8577246cd23a) - Fix(team): Consecutive team handoffs on Hermes v1.0.0 and later
+
+  Set `gateway.bot_loop_guard` defaults in team mode so that a member no longer ignores every handoff after the first one. Existing volumes with `bootstrap.overwrite: false` need the two commands in the upgrade notes. The Telegram team examples also stop setting `TELEGRAM_GROUP_ALLOWED_CHATS`, which let everyone in the group start work.
+
 ## 1.37.0
 
 ### Dependencies
