@@ -324,7 +324,7 @@ jobs:
           git diff --exit-code charts/hermes-agent/README.md \
             || { echo "::error::charts/hermes-agent/README.md is stale: run 'make docs' and commit"; exit 1; }
           git diff --exit-code charts/hermes-agent/README-ko.md charts/hermes-agent/README-ja.md charts/hermes-agent/README-zh.md \
-            || { echo "::error::the translated READMEs carry a stale Values table: run 'make docs' and commit"; exit 1; }
+            || { echo "::error::the translated READMEs carry a stale Values table or AppVersion badge: run 'make docs' and commit"; exit 1; }
 
   provider-contract:
     # Offline provider contract: the chart-pinned Hermes image talks to a local
