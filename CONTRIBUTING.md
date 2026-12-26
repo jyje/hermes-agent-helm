@@ -117,7 +117,8 @@ The generated `## Values` table in every chart README stays English. It is
 generated from `values.yaml`, and `make docs` copies it verbatim into the
 Korean, Japanese and Chinese READMEs (`.github/scripts/sync-values-table.py`).
 CI fails when a copy differs, so a translated copy cannot drift. Never edit
-the table by hand and never translate it.
+the table by hand and never translate it. The same script copies the AppVersion
+badge, which follows `appVersion` in `Chart.yaml`.
 
 ## README images
 

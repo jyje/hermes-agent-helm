@@ -10,7 +10,7 @@ OCI_REGISTRY ?= oci://ghcr.io/jyje/hermes-agent-helm
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-docs: ## Regenerate chart README via helm-docs (from README.md.gotmpl) and sync its Values table into the translated READMEs
+docs: ## Regenerate chart README via helm-docs (from README.md.gotmpl) and sync its Values table and AppVersion badge into the translated READMEs
 	helm-docs --chart-search-root=charts --template-files=README.md.gotmpl --badge-style=flat
 	python3 .github/scripts/sync-values-table.py
 
