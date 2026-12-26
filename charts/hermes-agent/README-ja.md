@@ -253,6 +253,16 @@ Hermes は**単一インスタンスのパーソナルエージェント**です
 
 `config.group_sessions_per_user: false` と `config.discord.history_backfill: true` も設定します。そうしないと、同じスレッド内でも人間と各ボットの送信者が異なるセッションに分離されます。履歴の補完により、ボットがメンションされていない間の表示可能なメッセージも取得できます。
 
+すべてのエージェントに Hermes のボットループガードも設定します。デフォルトのままでは、1 つのスレッドで 2 回目以降の引き継ぎを、相手のエージェントが何も知らせずに無視します。チームモード（`team.enabled`）では、チャートが自動で設定します。
+
+```yaml
+config:
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
+```
+
 ### クイックスタート: 2 体のエージェントと 1 つのチャンネル
 
 ```bash
@@ -602,6 +612,13 @@ Hermes v1.0.0 では、自分のボットの返信に別のボットが返した
 hermes config set gateway.bot_loop_guard.bot_replies_expect_reply true
 hermes config set gateway.bot_loop_guard.max_hops 12
 ```
+
+Discord のペアのサンプル（`values-multi-agent-collab.yaml` と
+`hermes-collab-pair.yaml`）はチームモードを使わないため、同じ問題がありました。
+現在はサンプル側でガードを設定しています。コピーして使っている場合は、両方の
+エージェントの `config.gateway.bot_loop_guard` に `bot_replies_expect_reply: true` と
+`max_hops: 20` を追加してください。既存のボリュームでは、両方の Pod で上の 2 つの
+コマンドを、`max_hops` を `20` にして実行してください。
 
 Telegram チームのサンプルからは `TELEGRAM_GROUP_ALLOWED_CHATS` も削除しました。
 この値を設定すると、`TELEGRAM_ALLOWED_USERS` の人だけでなく、グループの全員が作業を

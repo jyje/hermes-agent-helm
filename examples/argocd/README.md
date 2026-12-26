@@ -34,7 +34,7 @@ plus the secret wiring; copy it and add a `valuesObject` to customize.
 (a `planner` on LiteLLM and a `builder` on Copilot device-flow) sharing one
 Discord channel and handing off by `@mention`. See
 [Hermes collaboration](../../docs/advanced/teams/collaboration.md) for the handoff protocol and
-the four loop-brake env vars.
+the loop-brake settings.
 
 `hermes-team.yaml` scales that pattern up with one **ApplicationSet** for the
 team leader (`august`) and members (`may`, `march`). The roster and shared skill

@@ -241,11 +241,10 @@ spec:
   받아들이고 폭주하는 대화는 멈추도록 `gateway.bot_loop_guard`를 조정합니다.
   [봇 루프 가드](telegram.md#봇-루프-가드)를 참고하세요.
 
-> **실험적 / upstream 미지원:** Hermes 공식 Discord 가이드는 봇 대 봇 대화에
-> 내장 circuit breaker가 없으며 지원 토폴로지가 아니라고 명시합니다. 이 레시피는
-> 한 번에 하나의 본문 멘션, reply-reference ping 차단, 프롬프트 수준의 최대 6회
-> 핸드오프, 마지막 멤버 멘션 제거로 위험을 좁힙니다. 이는 완화책이지 upstream
-> 지원 보장이 아닙니다. 전용 신뢰 채널에서 시험하고 필요하면 즉시 봇을 중지하거나
+> **실험적:** 봇 루프 가드는 작업을 끝내 주는 것이 아니라 메시지를 버려서 폭주하는
+> 대화를 멈춥니다. 이 레시피는 한 번에 하나의 본문 멘션, reply-reference ping 차단,
+> 프롬프트 수준의 최대 6회 핸드오프, 마지막 멤버 멘션 제거로 위험을
+> 좁힙니다. 이는 완화책이지 upstream 지원 보장이 아닙니다. 전용 신뢰 채널에서 시험하고 필요하면 즉시 봇을 중지하거나
 > scale down할 준비를 하세요.
 
 차트는 `group_sessions_per_user`, `gateway.bot_loop_guard.*`, `discord.thread_require_mention`,
