@@ -50,7 +50,7 @@
 config:
   model:
     provider: openai-api
-    default: gpt-4o-mini
+    default: gpt-6-luna
   terminal:
     backend: local
 

@@ -82,7 +82,7 @@ serviceAccount:
 config:
   model:
     # Model id for the chosen provider (no vendor prefix for built-ins).
-    default: gpt-4o-mini
+    default: gpt-6-luna
     # Hermes provider key. Use a BUILT-IN key: common ones:
     #   openai-api (api.openai.com) | anthropic | gemini | openrouter |
     #   nvidia | deepseek | lmstudio | ...

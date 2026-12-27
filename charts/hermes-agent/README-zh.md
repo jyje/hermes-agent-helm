@@ -118,7 +118,7 @@ Chart 提供占位用的 `OPENAI_API_KEY`。安装或升级时，请按所用提
   # OpenAI
   helm upgrade --install hermes-agent ./charts/hermes-agent -n hermes-agent --create-namespace \
     --set-string config.model.provider=openai-api \
-    --set-string config.model.default=gpt-4o-mini \
+    --set-string config.model.default=gpt-6-luna \
     --set-string env.OPENAI_API_KEY='sk-...' --wait
 
   # Gemini
@@ -595,6 +595,19 @@ config:
 
 ## 升级说明
 
+### OpenAI 停用 gpt-4o-mini
+
+OpenAI 将[于 2027 年 1 月 14 日停用 `gpt-4o-mini`](https://developers.openai.com/api/docs/deprecations)，并将
+`gpt-6-luna` 列为替代模型。Chart 默认值和 OpenAI 示例现已改用 `gpt-6-luna`。
+
+如果您自己的 values 中设置了 `config.model.default: gpt-4o-mini`，请在该日期前修改。当
+`bootstrap.overwrite: false` 时，即使您从未指定模型，现有的 `config.yaml` 也会保留旧模型，
+因此还需在 Pod 中运行：
+
+```bash
+hermes config set model.default gpt-6-luna
+```
+
 ### 团队模式与机器人循环保护
 
 Hermes v1.0.0 新增了一条规则：当另一个机器人回应您的机器人的回复时，该消息会被丢弃。
@@ -846,7 +859,7 @@ Hermes 已支持的设置无需修改 Chart，参阅[透传原则](#配置模型
 | bootstrap.enabled | bool | Seed chart-managed files into HERMES_HOME via an init container. | `true` |
 | bootstrap.overwrite | bool | false: seed config.yaml and configured SOUL.md only if absent, preserving    runtime edits across upgrades. Set true to replace both files with chart    content on every deploy. | `false` |
 | command | list | Container command override. Empty keeps the Hermes image entrypoint, which    starts the s6-supervised outbound messaging gateway and prepares volume    ownership before dropping privileges. Set only for explicit debugging. | `[]` |
-| config | object | ------------------------------------------------------------------------- | `{"agent":{"gateway_timeout":1800},"model":{"default":"gpt-4o-mini","provider":"openai-api"},"providers":{},"terminal":{"backend":"local"}}` |
+| config | object | ------------------------------------------------------------------------- | `{"agent":{"gateway_timeout":1800},"model":{"default":"gpt-6-luna","provider":"openai-api"},"providers":{},"terminal":{"backend":"local"}}` |
 | configMapAnnotations | object | Annotations to add to every ConfigMap the chart renders (config, login    script, team skill), for example Argo CD sync waves. | `{}` |
 | controller | object | ------------------------------------------------------------------------- | `{"type":"deployment"}` |
 | controller.type | string | Workload kind: "deployment" or "statefulset". | `"deployment"` |

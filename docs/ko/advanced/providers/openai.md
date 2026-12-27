@@ -26,6 +26,19 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 
 OpenAI 모델 ID와 key만 실제 값으로 바꾸면 됩니다.
 
+오버레이는 [`gpt-6-luna`](https://developers.openai.com/api/docs/models/gpt-6-luna)를 사용합니다.
+가격은 100만 토큰당 입력 $0.10, 출력 $0.50입니다(standard 기준, 2026년 12월 27일
+확인). 추론 토큰도 출력으로 계산됩니다. OpenAI의 무료 사용 등급에서는 이 모델을 쓸 수
+없습니다.
+
+Hermes는 Responses API로 OpenAI를 호출합니다. Luna는 이 API에서 추론을 켠 채로 함수를
+호출할 수 있지만, Chat Completions에서는 그렇지 않습니다.
+
+기존 릴리스에서는 기본값 `bootstrap.overwrite: false`가 PVC의 `config.yaml`을
+유지하므로, 오버레이를 업그레이드해도 저장된 모델은 바뀌지 않습니다. Pod에서
+`hermes config set model.default gpt-6-luna`를 실행하세요. 이전 오버레이가 사용하던
+`gpt-4o-mini`는 OpenAI가 [2027년 1월 14일에 종료](https://developers.openai.com/api/docs/deprecations)합니다.
+
 [원본 YAML 열기](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-openai.yaml)
 
 ## 전체 오버레이
