@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.38.0
+
+### Fixes
+
+- [#554](https://github.com/jyje/hermes-agent-helm/pull/554) [`67d27da`](https://github.com/jyje/hermes-agent-helm/commit/67d27daf3e745508b46e1a5a966b660780d7791e) - Fix(openai): Use GPT-6 Luna as the default model and in the OpenAI examples
+
+  Use `gpt-6-luna` instead of `gpt-4o-mini` as the chart default, in every OpenAI-backed example, the Argo CD examples, and the README command. OpenAI shuts `gpt-4o-mini` down on January 14, 2027. An existing `config.yaml` keeps the old model with `bootstrap.overwrite: false`, so follow the upgrade note before that date.
+
+- [#556](https://github.com/jyje/hermes-agent-helm/pull/556) [`a2aa1fc`](https://github.com/jyje/hermes-agent-helm/commit/a2aa1fcd8ac7a27624c2749b2328e0f5fd5ff913) - Fix(anthropic): Use Claude Sonnet 5.6 in the Anthropic examples
+
+  Use `claude-sonnet-5-6` instead of `claude-sonnet-4-6` in the Anthropic, Anthropic and Discord, and shared knowledge examples, and in the matching Argo CD examples. The price per token is lower. Sonnet 4.6 still works, and an existing release keeps its persisted model.
+
+- [#555](https://github.com/jyje/hermes-agent-helm/pull/555) [`2ccdd0e`](https://github.com/jyje/hermes-agent-helm/commit/2ccdd0e52314958f04ad8ce15df3d98c1d59b322) - Fix(codex): Use GPT-6 Luna in the OpenAI Codex example
+
+  Use `gpt-6-luna` instead of `gpt-5.6-terra` in the OpenAI Codex overlay. It is the model that this chart's live Codex checks ran. An existing release keeps its persisted model; the guide shows how to switch.
+
+- [#556](https://github.com/jyje/hermes-agent-helm/pull/556) [`a2aa1fc`](https://github.com/jyje/hermes-agent-helm/commit/a2aa1fcd8ac7a27624c2749b2328e0f5fd5ff913) - Fix(deepinfra): Use DeepSeek V4.1 Flash in the DeepInfra example
+
+  Use `deepseek-ai/DeepSeek-V4.1-Flash-1214` instead of `deepseek-ai/DeepSeek-V4-Flash` in the DeepInfra overlay. It is newer and costs slightly more; the guide lists both prices. An existing release keeps its persisted model.
+
+- [#556](https://github.com/jyje/hermes-agent-helm/pull/556) [`a2aa1fc`](https://github.com/jyje/hermes-agent-helm/commit/a2aa1fcd8ac7a27624c2749b2328e0f5fd5ff913) - Fix(fireworks): Use GLM 5.3 Flash in the Fireworks example
+
+  Use `accounts/fireworks/models/glm-5p3-flash` instead of `glm-5p2` in the Fireworks overlay. Fireworks removed GLM 5.2 from serverless starting on September 25, 2026, so the old example needs a dedicated deployment. An existing release keeps its persisted model; the guide shows how to update it.
+
+- [#556](https://github.com/jyje/hermes-agent-helm/pull/556) [`a2aa1fc`](https://github.com/jyje/hermes-agent-helm/commit/a2aa1fcd8ac7a27624c2749b2328e0f5fd5ff913) - Fix(moa): Use models that OpenRouter lists in the MoA example
+
+  Use `qwen/qwen4-max` instead of `qwen/qwen3-max`, which OpenRouter no longer lists, and `anthropic/claude-opus-5.6` instead of `anthropic/claude-opus-4.8` as the aggregator. An existing release keeps its persisted preset.
+
+- [#556](https://github.com/jyje/hermes-agent-helm/pull/556) [`a2aa1fc`](https://github.com/jyje/hermes-agent-helm/commit/a2aa1fcd8ac7a27624c2749b2328e0f5fd5ff913) - Fix(upstage): Use the official Solar Mini 4.5 in the Upstage examples
+
+  Use `solar-mini-4-5` instead of the deprecated `solar-mini-4-5-preview` in the Upstage overlay, and instead of `solar-open2` in the Argo CD example. Upstage stopped serving `solar-open2` on August 12, 2026, so that example no longer worked. An existing release keeps its persisted model.
+
 ## 1.37.2
 
 ### Fixes
