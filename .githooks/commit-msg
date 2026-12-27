@@ -1,0 +1,27 @@
+#!/bin/sh
+# hermes-agent-helm commit-msg hook. Install it with `make hooks`.
+#
+# It blocks a commit only where the check is required:
+#   git config commitcheck.mode required     this clone (--global: this computer)
+#   COMMIT_CHECK=required                    this shell
+# Anywhere else it prints the problem and lets the commit through.
+# The variable can require the check, but it cannot relax the config value.
+
+top="$(git rev-parse --show-toplevel)"
+kept="$(git rev-parse --git-common-dir)/hooks/commit-check"
+
+# Prefer the files of the checked-out branch. The installed copy covers
+# branches and worktrees that do not have them.
+script="$top/.github/scripts/check-title.py"
+table="$top/.claude/skills/git-commit-helper/SKILL.md"
+[ -f "$script" ] || script="$kept/check-title.py"
+[ -f "$table" ] || table="$kept/SKILL.md"
+
+python3 "$script" --table "$table" --commit-msg-file "$1" >&2 && exit 0
+
+if [ "$(git config --get commitcheck.mode)" = required ] || [ "$COMMIT_CHECK" = required ]; then
+  echo "commit-msg: commit blocked. Correct the message and commit again." >&2
+  exit 1
+fi
+echo "commit-msg: the check is not required here, so the commit goes through." >&2
+exit 0

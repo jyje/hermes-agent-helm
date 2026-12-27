@@ -1,0 +1,22 @@
+name: 🏷️ validate-title
+
+on:
+  # `edited` reruns the check when only the title changes.
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: python3 .github/scripts/check-title.py --title "$TITLE"
