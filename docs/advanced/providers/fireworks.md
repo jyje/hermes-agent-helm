@@ -26,6 +26,19 @@ When an example requires more than one credential, pass every listed value with 
 
 Check the available model catalog before changing `config.model.default`.
 
+The overlay uses [GLM 5.3 Flash](https://fireworks.ai/models/fireworks/glm-5p3-flash),
+which supports serverless requests and function calling. It costs $0.15 per
+million input tokens and $0.50 per million output tokens (standard serverless
+tier, checked on December 27, 2026). For the larger model, set
+`config.model.default` to `accounts/fireworks/models/glm-5p3`, at $1.40 and
+$4.40. See [Fireworks pricing](https://fireworks.ai/pricing).
+
+On an existing release, the default `bootstrap.overwrite: false` keeps the
+PVC's `config.yaml`, so upgrading the overlay does not change a persisted
+model. Run `hermes config set model.default accounts/fireworks/models/glm-5p3-flash`
+in the Pod. Earlier versions of this overlay used GLM 5.2, which Fireworks
+[removed from serverless](https://fireworks.ai/models/fireworks/glm-5p2) starting on September 25, 2026.
+
 [Open Raw YAML](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-fireworks.yaml)
 
 ## Complete overlay

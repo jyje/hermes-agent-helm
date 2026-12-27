@@ -12,7 +12,7 @@ config:
   model:
     provider: fireworks
     # Fireworks model IDs use its native accounts/fireworks/models/... form.
-    default: accounts/fireworks/models/glm-5p2
+    default: accounts/fireworks/models/glm-5p3-flash
   terminal:
     backend: local
 

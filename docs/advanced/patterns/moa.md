@@ -26,6 +26,15 @@ When an example requires more than one credential, pass every listed value with 
 
 Replace the preset reference and aggregator models for your workload.
 
+The preset asks `deepseek/deepseek-v4-pro` and `qwen/qwen4-max`, and
+`anthropic/claude-opus-5.6` combines their answers. Every turn calls all three,
+so check their prices on [OpenRouter](https://openrouter.ai/models) first.
+
+Earlier versions of this overlay used `qwen/qwen3-max`, which OpenRouter no
+longer lists. With the default `bootstrap.overwrite: false`, an existing
+release keeps the old preset. Edit `moa.presets` in the PVC's `config.yaml` to
+update it.
+
 [Open Raw YAML](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-moa.yaml)
 
 ## Complete overlay
