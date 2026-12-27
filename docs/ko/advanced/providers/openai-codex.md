@@ -41,6 +41,17 @@ kubectl logs deploy/hermes-codex-hermes-agent -n hermes-codex \
 알리고 새 코드를 스스로 요청하므로, 가장 최근 코드를 입력하세요. 실제 실행에서도
 첫 코드가 만료된 뒤 두 번째 코드가 오고, 그 코드를 승인해 로그인이 끝났습니다.
 
+## 모델
+
+오버레이는 `gpt-6-luna`를 사용합니다. 이 차트의 실제 확인에서 ChatGPT 계정으로 실행한
+모델이고, Hermes는 Free와 Go 요금제에 이 모델을 권합니다. 계정에서 쓸 수 있는지는
+요금제에 따라 다릅니다. 다른 모델은 채팅에서 `/model`로 고르세요.
+
+기존 릴리스에서는 기본값 `bootstrap.overwrite: false`가 PVC의 `config.yaml`을
+유지하므로, 오버레이를 업그레이드해도 저장된 모델은 바뀌지 않습니다. 모델을 바꾸려면
+Pod에서 `hermes config set model.default gpt-6-luna`를 실행하세요. 이전 오버레이가
+사용하던 `gpt-5.6-terra`는 더 큰 모델이며, Hermes의 Codex 목록에 아직 남아 있습니다.
+
 ## 더 큰 컨텍스트 창
 
 Codex 경로는 대부분의 모델에 272K를 광고합니다. Hermes는 `gpt-6-luna-900k`처럼

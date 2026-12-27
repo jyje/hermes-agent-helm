@@ -42,6 +42,19 @@ init container reports the timeout and requests a new code on its own, so enter
 the newest one. A live run showed exactly this: the first code expired, a
 second arrived, and approving it completed the login.
 
+## Model
+
+The overlay uses `gpt-6-luna`. This chart's live checks ran it on a ChatGPT
+account, and Hermes lists it as the choice for Free and Go plans. Your plan
+still decides whether the account can use it. Use `/model` in the chat to pick
+another model available to your account.
+
+On an existing release, the default `bootstrap.overwrite: false` keeps the
+PVC's `config.yaml`, so upgrading the overlay does not change a persisted
+model. Run `hermes config set model.default gpt-6-luna` in the Pod to switch.
+Earlier versions of this overlay used `gpt-5.6-terra`, a larger model that is
+still in the Hermes Codex list.
+
 ## Larger context window
 
 The Codex route advertises 272K for most models. Hermes can use about 900K when
