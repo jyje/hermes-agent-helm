@@ -5,7 +5,7 @@ RELEASE := hermes-agent
 VALUES := $(CHART)/values-openai.yaml
 OCI_REGISTRY ?= oci://ghcr.io/jyje/hermes-agent-helm
 
-.PHONY: docs lint template install test uninstall package push changeset changeset-status release-version propose help
+.PHONY: docs hooks lint template install test uninstall package push changeset changeset-status release-version propose help
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -13,6 +13,9 @@ help: ## Show this help
 docs: ## Regenerate chart README via helm-docs (from README.md.gotmpl) and sync its Values table and AppVersion badge into the translated READMEs
 	helm-docs --chart-search-root=charts --template-files=README.md.gotmpl --badge-style=flat
 	python3 .github/scripts/sync-values-table.py
+
+hooks: ## Install the commit message check in this clone (warns unless commitcheck.mode is required)
+	sh .githooks/install.sh
 
 lint: ## Lint the chart
 	helm lint $(CHART) --set env.OPENAI_API_KEY=sk-test

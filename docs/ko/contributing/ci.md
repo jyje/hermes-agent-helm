@@ -8,13 +8,14 @@ translation_source:
 
 # CI / 지속적 검증
 
-이 저장소에는 여섯 개의 GitHub Actions workflow가 있어 변경사항을 검증하고,
+이 저장소에는 일곱 개의 GitHub Actions workflow가 있어 변경사항을 검증하고,
 문서 사이트를 게시하며, upstream 이미지를 추적하고, 서명된 차트 아티팩트를
 릴리즈합니다.
 
 | Workflow | 트리거 | 역할 |
 |---|---|---|
 | [validate-chart.yaml](../../../.github/workflows/validate-chart.yaml) | 차트, 테스트, 검증 스크립트 또는 이 workflow를 변경하는 pull request | 머지 전 lint, 생성 문서 드리프트 확인, 격리된 **kind** 설치/테스트 시나리오 |
+| [validate-title.yaml](../../../.github/workflows/validate-title.yaml) | 모든 pull request, 제목만 바뀐 경우 포함 | PR 제목의 이모지와 type이 서로 맞는 짝인지 확인 |
 | [deploy-docs.yaml](../../../.github/workflows/deploy-docs.yaml) | 사이트가 렌더링하는 대상(`docs/`, 각 README, `charts/`, `examples/`, `mkdocs.yml` 등)을 건드리는 pull request와 `main` push, 수동 실행, 릴리즈 갱신 | 엄격한 링크 검사로 사이트를 빌드하고 pull request 외 실행에서 GitHub Pages에 배포 |
 | [cron-fetch-image.yaml](../../../.github/workflows/cron-fetch-image.yaml) | 6시간마다 또는 수동 실행 | 새 upstream 이미지를 감지하고 appVersion 변경 PR과 upstream-review 이슈 생성 |
 | [propose-release.yaml](../../../.github/workflows/propose-release.yaml) | 수동 실행 | 게시하지 않고 대기 중인 Changeset을 검토 가능한 릴리즈 PR 하나로 변환 |

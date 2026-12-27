@@ -387,6 +387,30 @@ PR labels follow the title type: label a `🛠️ fix` PR `fix` and a `🐛 bug`
 keeps its usual meaning of "something isn't working", whichever kind of PR
 ends up fixing it.
 
+### Checking titles and commit messages
+
+`.github/scripts/check-title.py` checks the emoji and type pair against the
+table in
+[`.claude/skills/git-commit-helper/SKILL.md`](.claude/skills/git-commit-helper/SKILL.md).
+
+- **Pull requests:** `validate-title.yaml` checks the title. It fails on a wrong
+  pair such as `🐛 fix`. A plain `fix(chart): ...` title only gets a warning.
+- **Commits:** an optional `commit-msg` hook checks each message, and also looks
+  for AI session or attribution lines and issue-closing keywords. Install it
+  with `make hooks`. By default it only warns.
+
+To make the hook block a commit, set one of these. The variable cannot relax the
+config value.
+
+```bash
+git config commitcheck.mode required            # this clone
+git config --global commitcheck.mode required   # every clone on this computer
+export COMMIT_CHECK=required                    # this shell
+```
+
+The hook lives in `.git/hooks`, so it covers every branch and worktree of the
+clone. Run `make hooks` again after the check changes.
+
 ## CI validation
 
 Chart pull requests run lint + an isolated **kind** install/test, and every

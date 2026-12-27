@@ -5,12 +5,13 @@ description: Continuous validation and release checks.
 
 # CI / continuous validation
 
-This repo has six GitHub Actions workflows that validate changes, publish the
+This repo has seven GitHub Actions workflows that validate changes, publish the
 documentation site, track upstream images, and release signed chart artifacts.
 
 | Workflow | Trigger | Role |
 |---|---|---|
 | [validate-chart.yaml](../../.github/workflows/validate-chart.yaml) | Pull requests that change the chart, tests, validation scripts, or this workflow | Lint, generated-docs drift checks, and isolated **kind** install/test scenarios before merge. |
+| [validate-title.yaml](../../.github/workflows/validate-title.yaml) | Every pull request, also when only its title changes | Check that the emoji and type in the PR title belong together. |
 | [deploy-docs.yaml](../../.github/workflows/deploy-docs.yaml) | Pull requests and `main` pushes touching anything the site renders (`docs/`, the READMEs, `charts/`, `examples/`, `mkdocs.yml`, ...), manual runs, and release refreshes | Build the site with strict link checks and deploy it to GitHub Pages outside pull requests. |
 | [cron-fetch-image.yaml](../../.github/workflows/cron-fetch-image.yaml) | Every 6 hours or manually | Detect a newer upstream image, open an appVersion update PR, and create upstream-review issues. |
 | [propose-release.yaml](../../.github/workflows/propose-release.yaml) | Manual | Consume pending Changesets into one reviewable release PR without publishing. |

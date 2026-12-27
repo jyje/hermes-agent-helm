@@ -74,6 +74,14 @@ as a **Secret**.
 
 ## Workflow
 
+- **Follow the commit rules every time.** Before writing a commit message or a PR
+  title, read
+  [`.claude/skills/git-commit-helper/SKILL.md`](.claude/skills/git-commit-helper/SKILL.md)
+  and `CONTRIBUTING.md` "`fix` versus `bug`". Show the message and wait for
+  approval before committing. Check a PR title before creating the PR with
+  `python3 .github/scripts/check-title.py --title "<title>"`. If the `commit-msg`
+  hook blocks a commit, correct the message; never use `--no-verify`, and never
+  change `commitcheck.mode` to get past it.
 - **Feature documentation is a release gate.** Document new and changed
   user-facing behavior in every supported language (currently en, ko, ja, zh).
   For fast iteration, an implementation PR may explicitly defer localization,
