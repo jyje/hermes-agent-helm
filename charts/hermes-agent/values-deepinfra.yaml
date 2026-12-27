@@ -12,7 +12,7 @@
 config:
   model:
     provider: deepinfra
-    default: deepseek-ai/DeepSeek-V4-Flash
+    default: deepseek-ai/DeepSeek-V4.1-Flash-1214
   terminal:
     backend: local
 
