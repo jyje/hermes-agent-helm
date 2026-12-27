@@ -359,6 +359,18 @@ Also set `config.group_sessions_per_user: false` and keep
 and each bot sender into different sessions inside the same visible thread.
 Backfill supplies visible messages that arrived while a bot was not mentioned.
 
+Set Hermes' bot loop guard on every agent as well. With its defaults, an agent
+silently ignores every handoff after the first one in a thread. Team mode
+(`team.enabled`) does this for you.
+
+```yaml
+config:
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
+```
+
 ### Quick start: two agents, one channel
 
 ```bash
@@ -456,10 +468,10 @@ for each bot's "is ready" line, then mention the leader.
   "caps context at 272K" notice. Set `compression.codex_gpt55_autoraise_notice:
   false` to silence it.
 
-> Upstream currently documents Hermes bot-to-bot Discord conversation as an
-> unsupported topology with no built-in circuit breaker. The example is
-> experimental: use a dedicated trusted channel, keep a manual stop path, and
-> require a live proof with your pinned image before relying on it.
+> The example is experimental. Hermes' bot loop guard cuts off a runaway
+> exchange, but it does not make the agents finish the task: use a dedicated
+> trusted channel, keep a manual stop path, and require a live proof with your
+> pinned image before relying on it.
 
 The reference sequence completed live on kind with `v2026.7.20`; see the
 timestamped [team evidence](../../docs/advanced/teams/reference.md#leader-orchestrated-teams).
@@ -1048,6 +1060,13 @@ After upgrading, run this in every Pod of the team, with `max_hops` at twice
 hermes config set gateway.bot_loop_guard.bot_replies_expect_reply true
 hermes config set gateway.bot_loop_guard.max_hops 12
 ```
+
+The Discord pair examples (`values-multi-agent-collab.yaml` and
+`hermes-collab-pair.yaml`) do not use team mode and had the same problem. They
+now set the guard themselves. If you run a copy of them, add
+`bot_replies_expect_reply: true` and `max_hops: 20` under
+`config.gateway.bot_loop_guard` for both agents. On an existing volume, run the
+two commands above in both Pods, with `max_hops` at `20`.
 
 The Telegram team examples also no longer set `TELEGRAM_GROUP_ALLOWED_CHATS`. It
 lets everyone in the group start work, not only `TELEGRAM_ALLOWED_USERS`. Remove

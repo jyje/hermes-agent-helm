@@ -10,16 +10,15 @@ description: 협업 문서의 한국어 원문입니다.
 > TL;DR: [팀](reference.md)은 여러 단일 인스턴스를 **하나의 공유 채널**로 묶는
 > 것입니다. *협업*은 그 다음 단계로, 에이전트들이 **`@mention`으로 대화를 서로
 > 넘기게** 하고 - 무엇보다 - 무한히 핑퐁하지 않도록 **멈추게** 하는 것입니다.
-> Hermes에는 봇 대 봇 턴 제한기가 내장돼 있지 않으므로, 그 브레이크는 프롬프트
-> 계약과 4개의 Discord 환경변수로 만듭니다.
+> 그 브레이크는 프롬프트 계약과 4개의 Discord 환경변수로 만들고, 그 뒤를 Hermes의
+> 봇 루프 가드가 받칩니다.
 
 이 문서는 [Hermes 팀](reference.md#팀이-맥락을-공유하는-방법)의 "솔직한 현황"
 노트 - 에이전트 간 직접 인식은 업스트림에서 아직 진화 중 - 뒤에 있는 구체적
 레시피입니다. **공유 채널의 역할별 에이전트 둘 사이의 `@mention` 핸드오프**는 아래
-안전장치로 동작하는 것이 관찰됐습니다. 하지만 upstream은 봇 대 봇 대화를 내장
-circuit breaker가 없는 미지원 토폴로지로 문서화합니다. 실험적 레시피로 취급하고
-수동 중지 경로를 준비한 뒤 정확한 이미지/플랫폼 조합으로 검증하세요. 아래는 그
-시험에 사용한 2-에이전트 쌍(`planner`와 `builder`)입니다.
+안전장치로 동작하는 것이 관찰됐습니다. 실험적 레시피로 취급하고 수동 중지 경로를
+준비한 뒤 정확한 이미지/플랫폼 조합으로 검증하세요. 아래는 그 시험에 사용한
+2-에이전트 쌍(`planner`와 `builder`)입니다.
 
 ---
 
@@ -95,6 +94,9 @@ config:
     history_backfill: true
     history_backfill_limit: 50
 ```
+
+모든 에이전트에 [봇 루프 가드 설정](#hermes의-봇-루프-가드)도 필요합니다. 이 설정이
+없으면 한 스레드에서 첫 번째 핸드오프만 답을 받습니다.
 
 `group_sessions_per_user: false`가 없으면 파트너 멘션은 받더라도 사람의 앞선 턴이
 없는 별도 세션에서 처리할 수 있습니다. Backfill은 봇이 멘션되지 않았던 동안의
@@ -186,8 +188,9 @@ july: 알겠어 - 저장했어. 사람 입력이 필요하면 너를 @멘션하�
 
 ## 루프 브레이크 (이유와 4개 노브)
 
-Hermes에는 **봇 대 봇 턴 제한기가 없습니다**. 서로를 보고 @mention할 수 있는 두
-에이전트는 기본적으로 무한히 핑퐁합니다 - 각 응답이 상대를 다시 깨우기 때문입니다.
+서로를 보고 @mention할 수 있는 두 에이전트는 상대를 계속 다시 깨울 수 있습니다.
+Hermes의 [봇 루프 가드](#hermes의-봇-루프-가드)가 이런 대화를 끊어 주지만, 메시지를
+버리는 방식이라 작업은 답 없이 끝납니다. 그래서 가드는 마지막 안전장치로만 쓰세요.
 위의 프롬프트 계약은 멈추라고 *요청*하지만, 아래 4개 Discord 환경변수가 파트너를
 **오직 메시지 본문의 명시적 `<@id>`에만** 반응하게 만들어 "멈춤"을 실제로 가능하게
 합니다.
@@ -207,6 +210,41 @@ Hermes에는 **봇 대 봇 턴 제한기가 없습니다**. 서로를 보고 @me
 이들은 Discord 어댑터가 직접 읽는(`os.getenv`) **실제 환경변수**입니다.
 `require_mention` / `allowed_channels`와 달리 `config.yaml`의 `discord:` 블록에서
 **브리지되지 않으므로** `config`가 아니라 `env` / `extraEnv`로 설정해야 합니다.
+
+### Hermes의 봇 루프 가드
+
+v1.0.0부터 Hermes는 내 봇의 답장에 다른 봇이 다시 답한 메시지를 버립니다. 한
+스레드에서는 두 번째 이후의 모든 핸드오프가 여기에 해당합니다. 같은 스레드에서
+사람이 다시 요청해도 풀리지 않습니다. 파트너는 사람의 메시지를 보지 못하기
+때문입니다. 스레드가 10분간 조용해져야 풀립니다. 채널에서 새로 요청하면 Hermes가
+새 스레드를 열기 때문에 정상으로 동작합니다.
+
+**모든** 에이전트에 두 키를 함께 설정하세요. 하나만 설정하면 여전히 중간에 끊깁니다.
+
+```yaml
+config:
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
+```
+
+| 키 | Hermes 기본값 | 여기서는 | 목적 |
+| --- | --- | --- | --- |
+| `bot_replies_expect_reply` | `false` | `true` | 결과를 받은 뒤 다음 핸드오프로 답할 수 있게 합니다. |
+| `max_hops` | `4` | `20` | 한 대화에서 에이전트가 받아들이는 봇 메시지 수입니다. 넘으면 더 답하지 않습니다. |
+
+사람의 메시지는 멘션된 에이전트의 횟수만 초기화합니다. 파트너는 스레드가 10분간
+조용해질 때까지 여러 요청에 걸쳐 횟수를 계속 셉니다. 한 스레드에서 쉬지 않고
+20번 넘게 핸드오프한다면 `max_hops`를 늘리세요.
+
+가드에는 메시지 한도도 있습니다. 5분 동안 봇 메시지 20건을 넘으면 10분간 봇
+메시지를 버립니다. Hermes v1.1.1은 메시지 하나를 두 번 세므로 실제로는 10건
+정도에서 멈춥니다. 빠른 모델로 긴 대화를 이어 간다면 `max_events`도 늘리세요.
+
+`bootstrap.overwrite`가 `false`(기본값)이면 기존 볼륨의 `config.yaml`은 바뀌지
+않습니다. [업그레이드 노트](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/README-ko.md#팀-모드와-봇-루프-가드)를
+참고하세요.
 
 ### 한 턴이 끝나는 방식
 
@@ -254,6 +292,10 @@ sequenceDiagram
 | 파트너를 암묵적으로 다시 멘션하는 native reply 참조를 **보내지** 않기 | `DISCORD_REPLY_TO_MODE=off` | `TELEGRAM_REPLY_TO_MODE=off` | 해당 없음: Slack에는 별도 reply 참조 멘션이 없고, `SLACK_STRICT_MENTION=true`가 "봇 스레드에 답글" 자동 트리거를 이미 차단 |
 | 수신한 reply 참조를 암묵적 멘션으로 취급하지 않기 | `DISCORD_ALLOW_MENTION_REPLIED_USER=false` | 발신 측 `TELEGRAM_REPLY_TO_MODE=off`로 커버됨: 별도 수신 플래그 없음 | `SLACK_STRICT_MENTION=true`로 커버됨 |
 
+[봇 루프 가드](#hermes의-봇-루프-가드)는 세 플랫폼에 모두 적용되므로 아래 두 예시에도
+넣었습니다. Telegram 그룹과 Slack 채널에서는 스레드별이 아니라 그룹이나 채널 전체를
+하나로 셉니다. 대화가 많은 곳이라면 `max_hops`를 늘리세요.
+
 Discord에서 노브 4개가 필요한 일을 Telegram은 3개, Slack은 2개로 해냅니다.
 보호가 약해서가 아닙니다. 암묵적 멘션이 끼어들 표면 자체가 더 좁기 때문입니다.
 
@@ -277,6 +319,10 @@ config:
       depends on. When a topic reaches a natural conclusion, do NOT mention
       builder - address the human instead and end your turn.
   group_sessions_per_user: false
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
 ```
 
 ```yaml
@@ -315,6 +361,10 @@ config:
       conclusion, do NOT mention builder - address the human instead and end
       your turn.
   group_sessions_per_user: false
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
 ```
 
 ```yaml
@@ -366,6 +416,7 @@ extraEnv:
 - 위의 4개 루프 브레이크 노브
 - `config.group_sessions_per_user: false`와 Discord history backfill - 사람과
   봇 발신자를 아우르는 하나의 보이는 스레드 대화 기록
+- `config.gateway.bot_loop_guard`: [봇 루프 가드](#hermes의-봇-루프-가드)의 두 키
 
 **에이전트별**(고유):
 - `releaseName` / `metadata.name`: 고유해야 함
@@ -436,6 +487,10 @@ spec:
               discord:
                 history_backfill: true
                 history_backfill_limit: 50
+              gateway:
+                bot_loop_guard:
+                  bot_replies_expect_reply: true
+                  max_hops: 20
               agent:
                 environment_hint: |
                   You are "{{name}}". Your job is to {{role}}. Your partner is
@@ -471,6 +526,7 @@ ApplicationSet 없이 두 릴리스를 손으로 펼친 버전은
 - [ ] 에이전트당 봇 하나, **모두 같은 채널에 초대**, Message Content Intent 켜기.
 - [ ] 모든 에이전트가 `DISCORD_HOME_CHANNEL`과 `DISCORD_ALLOWED_USERS` 공유.
 - [ ] 4개 루프 브레이크 노브를 **모든** 에이전트에 설정(`config`가 아니라 `env`/`extraEnv`).
+- [ ] `config.gateway.bot_loop_guard`의 두 키를 **모든** 에이전트에 설정.
 - [ ] 모든 에이전트에 `group_sessions_per_user: false`와 Discord history
       backfill을 설정해 발신자별 분리 세션이 아니라 스레드가 문맥을 운반하도록 함.
 - [ ] 각 `environment_hint`가 **파트너의** 사용자 ID와 "끝나면 멈춤" 지시 포함.

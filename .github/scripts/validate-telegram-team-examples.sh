@@ -103,6 +103,13 @@ for platform in telegram-team team; do
   assert_loop_guard "$CHART/values-$platform-member.yaml" 100
 done
 assert_loop_guard "$CHART/values-telegram-team-member.yaml" 7 --set config.gateway.bot_loop_guard.max_hops=7
+# The Discord pair examples do not use team mode, so they carry the setting.
+assert_loop_guard "$CHART/values-multi-agent-collab.yaml" 20
+for agent in planner builder; do
+  yq "select(.metadata.name == \"hermes-$agent\").spec.source.helm.valuesObject" \
+    "$ROOT/examples/argocd/hermes-collab-pair.yaml" > "$TMP/pair-$agent.yaml"
+  assert_loop_guard "$TMP/pair-$agent.yaml" 20
+done
 assert_no_group_wide_access "$CHART/values-telegram-team-leader.yaml"
 assert_no_group_wide_access "$CHART/values-telegram-team-member.yaml"
 

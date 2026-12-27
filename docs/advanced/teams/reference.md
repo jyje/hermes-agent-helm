@@ -249,13 +249,12 @@ and `march`):
   stops a runaway exchange. See
   [The bot loop guard](telegram.md#the-bot-loop-guard).
 
-> **Experimental / upstream-unsupported:** Hermes' official Discord guide says
-> bot-to-bot conversation has no built-in circuit breaker and is not a
-> supported topology. This recipe narrows the risk with one-at-a-time body
-> mentions, no reply-reference ping, a prompt-level six-handoff ceiling, and a
-> final response with no member mention. Those are mitigations, not an upstream
-> support guarantee; keep the bots in a dedicated trusted channel and be ready
-> to stop or scale them down during testing.
+> **Experimental:** the bot loop guard ends a runaway exchange by dropping
+> messages, not by finishing the task. This recipe narrows the risk with
+> one-at-a-time body mentions, no reply-reference ping, a prompt-level
+> six-handoff ceiling, and a final response with no member mention. Those are
+> mitigations, not an upstream support guarantee; keep the bots in a dedicated
+> trusted channel and be ready to stop or scale them down during testing.
 
 The chart only fills in `group_sessions_per_user`, `gateway.bot_loop_guard.*`,
 `discord.thread_require_mention`, `discord.history_backfill`, and

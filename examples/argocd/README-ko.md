@@ -33,8 +33,8 @@
 
 `hermes-collab-pair.yaml`은 첫 번째 다중 Application 예제입니다: **두**
 에이전트(LiteLLM 위의 `planner`와 Copilot 기기 흐름 위의 `builder`)가 하나의
-Discord 채널을 공유하며 `@멘션`으로 핸드오프합니다. 핸드오프 프로토콜과 4개의
-루프 브레이크 환경 변수는
+Discord 채널을 공유하며 `@멘션`으로 핸드오프합니다. 핸드오프 프로토콜과 루프
+브레이크 설정은
 [Hermes 협업](../../docs/ko/advanced/teams/collaboration.md)를
 참고하세요.
 

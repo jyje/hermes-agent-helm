@@ -253,6 +253,16 @@ Hermes 是**单实例个人智能体**。通过运行多个独立管理的实例
 
 同时设置 `config.group_sessions_per_user: false`，保留 `config.discord.history_backfill: true`。否则，同一个可见线程中的人类与各机器人发送者会被分入不同会话。历史回填会补充机器人未被提及时到达的可见消息。
 
+还需要在每个智能体上设置 Hermes 的机器人循环保护。使用默认值时，对方智能体会静默忽略同一线程中第一次之后的所有交接。团队模式（`team.enabled`）下，Chart 会自动完成此设置。
+
+```yaml
+config:
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
+```
+
 ### 快速开始：两个智能体，一个频道
 
 ```bash
@@ -599,6 +609,11 @@ Hermes v1.0.0 新增了一条规则：当另一个机器人回应您的机器人
 hermes config set gateway.bot_loop_guard.bot_replies_expect_reply true
 hermes config set gateway.bot_loop_guard.max_hops 12
 ```
+
+Discord 双智能体示例（`values-multi-agent-collab.yaml` 和 `hermes-collab-pair.yaml`）不使用
+团队模式，因此存在同样的问题，现在示例已自行设置该保护。如果您使用的是这些示例的副本，
+请在两个智能体的 `config.gateway.bot_loop_guard` 下添加 `bot_replies_expect_reply: true` 和
+`max_hops: 20`。对于已有的卷，请在两个 Pod 中运行上面的两条命令，并将 `max_hops` 设为 `20`。
 
 Telegram 团队示例也不再设置 `TELEGRAM_GROUP_ALLOWED_CHATS`。该值会让群组中的所有人都能
 发起工作，而不仅限于 `TELEGRAM_ALLOWED_USERS` 中的人。如果这不是您的本意，请从自己的

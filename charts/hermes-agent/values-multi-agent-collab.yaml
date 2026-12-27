@@ -12,7 +12,8 @@
 #   1. they share ONE channel (same DISCORD_HOME_CHANNEL + DISCORD_ALLOWED_USERS),
 #   2. each is told its partner's Discord user ID via config.agent.environment_hint,
 #   3. the four loop-brake env vars below are set so a partner fires ONLY on an
-#      explicit <@id> in the message body (Hermes has no bot-to-bot turn limiter).
+#      explicit <@id> in the message body,
+#   4. config.gateway.bot_loop_guard lets more than one handoff through per thread.
 #
 # All secrets below are DUMMY placeholders. Do NOT commit real keys: override at
 # install time (--set-string) or inject via a SealedSecret + extraEnvFrom (see
@@ -48,6 +49,13 @@ config:
     thread_require_mention: true
     history_backfill: true
     history_backfill_limit: 50
+  # Hermes' bot loop guard (v1.0.0+) drops a bot's answer to this bot's own reply,
+  # which is what every handoff after the first one in a thread looks like. Set
+  # BOTH keys on BOTH agents; the guard still stops a runaway exchange.
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
   agent:
     # The handoff protocol. Names the PARTNER's Discord user ID and tells this
     # agent how to hand over (explicit <@id> in the BODY) and: critically - how

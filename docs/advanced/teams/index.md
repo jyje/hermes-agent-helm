@@ -125,8 +125,9 @@ cluster - is in [Hermes teams](reference.md#leader-orchestrated-teams).
 
 ## Why the safety rails exist
 
-Hermes has **no built-in limiter on bot-to-bot conversation** - two agents that
-can see and mention each other will, left unchecked, ping-pong forever. Every
+Two agents that can see and mention each other can keep re-triggering each other.
+Hermes' [bot loop guard](collaboration.md#hermes-bot-loop-guard) cuts a runaway
+exchange off, but it does so by dropping messages, so it is only a backstop. Every
 team pattern on this page relies on the same two-layer brake to make "stop"
 actually happen:
 

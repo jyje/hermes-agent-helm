@@ -354,6 +354,18 @@ Discord 어댑터가 `os.getenv`로 직접 읽습니다).
 스레드의 사람과 각 봇 발신자를 서로 다른 세션으로 분리합니다. Backfill은 봇이
 멘션되지 않았던 동안 도착한 보이는 메시지를 문맥으로 보충합니다.
 
+모든 에이전트에 Hermes의 봇 루프 가드도 설정하세요. 기본값에서는 한 스레드의 두 번째
+핸드오프부터 상대 에이전트가 조용히 무시합니다. 팀 모드(`team.enabled`)에서는 차트가
+대신 설정합니다.
+
+```yaml
+config:
+  gateway:
+    bot_loop_guard:
+      bot_replies_expect_reply: true
+      max_hops: 20
+```
+
 ### 빠른 시작: 에이전트 2개, 채널 1개
 
 ```bash
@@ -438,9 +450,9 @@ done; wait
 - 각 봇의 첫 답변에 Hermes의 "caps context at 272K" 안내가 한 번 붙을 수 있습니다.
   `compression.codex_gpt55_autoraise_notice: false`로 끌 수 있습니다.
 
-> Upstream은 현재 Hermes 봇 대 봇 Discord 대화를 내장 circuit breaker가 없는
-> 미지원 토폴로지로 문서화합니다. 이 예시는 실험적입니다. 전용 신뢰 채널과 수동
-> 중지 경로를 준비하고, 고정한 이미지 조합으로 실제 실증한 뒤 사용하세요.
+> 이 예시는 실험적입니다. Hermes의 봇 루프 가드가 폭주하는 대화를 끊어 주지만, 에이전트가
+> 작업을 끝까지 마치게 해 주지는 않습니다. 전용 신뢰 채널과 수동 중지 경로를 준비하고,
+> 고정한 이미지 조합으로 실제 실증한 뒤 사용하세요.
 
 기준 시퀀스는 kind의 `v2026.7.20`에서 실제로 완주했습니다. 타임스탬프가 있는
 [팀 증거](../../docs/ko/advanced/teams/reference.md#리더-주도-팀-leader-orchestrated-teams)를 참고하세요.
@@ -999,6 +1011,12 @@ Hermes v1.0.0에는 내 봇의 답장에 다른 봇이 다시 답하면 그 메�
 hermes config set gateway.bot_loop_guard.bot_replies_expect_reply true
 hermes config set gateway.bot_loop_guard.max_hops 12
 ```
+
+Discord 협업 쌍 예제(`values-multi-agent-collab.yaml`, `hermes-collab-pair.yaml`)는 팀 모드를
+쓰지 않아 같은 문제가 있었고, 이제 가드를 직접 설정합니다. 이 예제를 복사해 쓰고 있다면 두
+에이전트 모두 `config.gateway.bot_loop_guard` 아래에 `bot_replies_expect_reply: true`와
+`max_hops: 20`을 추가하세요. 기존 볼륨에서는 두 Pod 모두에서 위의 두 명령을 실행하되
+`max_hops`를 `20`으로 바꾸세요.
 
 Telegram 팀 예제에서는 `TELEGRAM_GROUP_ALLOWED_CHATS`도 뺐습니다. 이 값은
 `TELEGRAM_ALLOWED_USERS`에 있는 사람뿐 아니라 그룹의 모든 사람이 작업을 시작할 수 있게
