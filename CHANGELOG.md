@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.37.2
+
+### Fixes
+
+- [#552](https://github.com/jyje/hermes-agent-helm/pull/552) [`251e631`](https://github.com/jyje/hermes-agent-helm/commit/251e631c4d7a050b08df02408b85a77495db72a8) - Fix(examples): Discord collaboration pairs keep handing off on Hermes v1.0.0 and later
+
+  Set `gateway.bot_loop_guard` in `values-multi-agent-collab.yaml` and the ArgoCD `hermes-collab-pair.yaml`, so that an agent no longer ignores every handoff after the first one in a thread. If you run a copy of these examples, add `bot_replies_expect_reply: true` and `max_hops: 20` to both agents. The upgrade notes list the commands for an existing volume.
+
+### Documentation
+
+- [#550](https://github.com/jyje/hermes-agent-helm/pull/550) [`0d601e7`](https://github.com/jyje/hermes-agent-helm/commit/0d601e704519de02598c38ef464d1cddcb54ebcb) - Documentation(locales): The AppVersion badge in the translated chart READMEs is current again
+
+  Show the Hermes version that the chart installs in the Korean, Japanese and Simplified Chinese chart READMEs. The badge had stayed at `v0.22.2` because an image update refreshed only the English one.
+
 ## 1.37.1
 
 ### Fixes
