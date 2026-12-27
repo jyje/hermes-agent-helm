@@ -150,7 +150,7 @@ Hermes talks to. (For chat platforms, see
   # OpenAI
   helm upgrade --install hermes-agent ./charts/hermes-agent -n hermes-agent --create-namespace \
     --set-string config.model.provider=openai-api \
-    --set-string config.model.default=gpt-4o-mini \
+    --set-string config.model.default=gpt-6-luna \
     --set-string env.OPENAI_API_KEY='sk-...' --wait
 
   # Gemini
@@ -1045,6 +1045,20 @@ A few more commonly-used ones, current as of image `v1.1.1`:
 
 ## Upgrade notes
 
+### OpenAI shuts down gpt-4o-mini
+
+OpenAI [shuts down `gpt-4o-mini` on January 14, 2027](https://developers.openai.com/api/docs/deprecations) and names
+`gpt-6-luna` as the replacement. The chart default and the OpenAI examples now
+use `gpt-6-luna`.
+
+If your own values set `config.model.default: gpt-4o-mini`, change it before
+that date. With `bootstrap.overwrite: false`, an existing `config.yaml` keeps
+the old model even if you never set one, so also run this in the Pod:
+
+```bash
+hermes config set model.default gpt-6-luna
+```
+
 ### Team mode and the bot loop guard
 
 Hermes v1.0.0 added a rule that drops a bot's answer to your bot's reply. In a
@@ -1375,7 +1389,7 @@ per example above, each with its `extraEnvFrom`-based secret pattern.
 | bootstrap.enabled | bool | Seed chart-managed files into HERMES_HOME via an init container. | `true` |
 | bootstrap.overwrite | bool | false: seed config.yaml and configured SOUL.md only if absent, preserving    runtime edits across upgrades. Set true to replace both files with chart    content on every deploy. | `false` |
 | command | list | Container command override. Empty keeps the Hermes image entrypoint, which    starts the s6-supervised outbound messaging gateway and prepares volume    ownership before dropping privileges. Set only for explicit debugging. | `[]` |
-| config | object | ------------------------------------------------------------------------- | `{"agent":{"gateway_timeout":1800},"model":{"default":"gpt-4o-mini","provider":"openai-api"},"providers":{},"terminal":{"backend":"local"}}` |
+| config | object | ------------------------------------------------------------------------- | `{"agent":{"gateway_timeout":1800},"model":{"default":"gpt-6-luna","provider":"openai-api"},"providers":{},"terminal":{"backend":"local"}}` |
 | configMapAnnotations | object | Annotations to add to every ConfigMap the chart renders (config, login    script, team skill), for example Argo CD sync waves. | `{}` |
 | controller | object | ------------------------------------------------------------------------- | `{"type":"deployment"}` |
 | controller.type | string | Workload kind: "deployment" or "statefulset". | `"deployment"` |

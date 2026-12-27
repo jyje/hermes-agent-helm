@@ -1,5 +1,5 @@
 # The simplest starting point: pure chart defaults (OpenAI api.openai.com,
-# gpt-4o-mini: see charts/hermes-agent/values.yaml), only wiring the
+# gpt-6-luna: see charts/hermes-agent/values.yaml), only wiring the
 # required secret via extraEnvFrom. Copy this file and add a valuesObject
 # (see the other hermes-agent-*.yaml examples) to customize provider,
 # messengers, persistence, etc.

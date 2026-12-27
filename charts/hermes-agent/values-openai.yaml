@@ -13,7 +13,7 @@ config:
     # NOTE: the built-in key is `openai-api` (api.openai.com).
     # `openai` is NOT valid here: it aliases to OpenRouter.
     provider: openai-api
-    default: gpt-4o-mini
+    default: gpt-6-luna
   terminal:
     backend: local
 

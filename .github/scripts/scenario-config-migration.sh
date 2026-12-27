@@ -63,7 +63,7 @@ fi
 echo "[$NS] testing migration of an unversioned config with overwrite disabled"
 # shellcheck disable=SC2016  # HERMES_HOME expands in the pod's shell
 kubectl exec -n "$NS" "$pod" -- sh -eu -c \
-  'sed -i "/^_config_version:/d; s/^  default: gpt-4o-mini$/  default: ci-preserved-model/" "${HERMES_HOME:-/opt/data}/config.yaml"'
+  'sed -i "/^_config_version:/d; s/^  default: gpt-6-luna$/  default: ci-preserved-model/" "${HERMES_HOME:-/opt/data}/config.yaml"'
 rollout_with false preserve-unversioned
 pod="$(pod_name)"
 assert_current_schema "$pod"

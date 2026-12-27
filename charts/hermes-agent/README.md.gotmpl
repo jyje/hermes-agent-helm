@@ -150,7 +150,7 @@ Hermes talks to. (For chat platforms, see
   # OpenAI
   helm upgrade --install hermes-agent ./charts/hermes-agent -n hermes-agent --create-namespace \
     --set-string config.model.provider=openai-api \
-    --set-string config.model.default=gpt-4o-mini \
+    --set-string config.model.default=gpt-6-luna \
     --set-string env.OPENAI_API_KEY='sk-...' --wait
 
   # Gemini
@@ -1044,6 +1044,20 @@ A few more commonly-used ones, current as of image `{{ template "chart.appVersio
 > no environment variable equivalent.
 
 ## Upgrade notes
+
+### OpenAI shuts down gpt-4o-mini
+
+OpenAI [shuts down `gpt-4o-mini` on January 14, 2027](https://developers.openai.com/api/docs/deprecations) and names
+`gpt-6-luna` as the replacement. The chart default and the OpenAI examples now
+use `gpt-6-luna`.
+
+If your own values set `config.model.default: gpt-4o-mini`, change it before
+that date. With `bootstrap.overwrite: false`, an existing `config.yaml` keeps
+the old model even if you never set one, so also run this in the Pod:
+
+```bash
+hermes config set model.default gpt-6-luna
+```
 
 ### Team mode and the bot loop guard
 
