@@ -17,8 +17,8 @@ config:
   model:
     provider: anthropic
     # A current Claude model id: see https://docs.anthropic.com for the list
-    # (e.g. claude-opus-4-8, claude-sonnet-4-6, claude-haiku-4-5).
-    default: claude-sonnet-4-6
+    # (e.g. claude-opus-5-6, claude-sonnet-5-6, claude-haiku-5-5).
+    default: claude-sonnet-5-6
   terminal:
     backend: local
 
