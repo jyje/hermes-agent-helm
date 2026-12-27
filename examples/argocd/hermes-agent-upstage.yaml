@@ -1,11 +1,5 @@
 # Mirrors charts/hermes-agent/values-upstage.yaml: Upstage Solar's built-in,
-# OpenAI-compatible provider: pointed at Solar Open 2 (Upstage's open-weight
-# 250B-A15B MoE model, https://huggingface.co/upstage/Solar-Open2-250B)
-# instead of the hosted solar-mini-4-5-preview default. Verified working end-to-end
-# (official Hermes Agent image, live API round trip) in
-# https://github.com/jyje/pilot-upstage-solar-open2/tree/main/02-hermes-agent-solar-open2
-# No bridge, proxy, or custom provider is needed; `upstage` already recognizes
-# the `solar-open*` model family.
+# OpenAI-compatible provider. No bridge, proxy, or custom provider is needed.
 #
 # Before applying, create the Secret this Application references:
 #   kubectl create secret generic hermes-agent-upstage-secrets -n hermes-agent \
@@ -30,10 +24,9 @@ spec:
         config:
           model:
             provider: upstage
-            # Upstage's open-weight flagship: see the file header for the
-            # verified-working evidence. For the hosted/business-tier model
-            # instead, use "solar-mini-4-5-preview" (values-upstage.yaml's default).
-            default: solar-open2
+            # Solar Mini 4.5: a small hosted model with tool calling. For the
+            # larger hosted model use "solar-pro-4".
+            default: solar-mini-4-5
           terminal:
             backend: local
         env:

@@ -26,14 +26,17 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 
 Solar 모델 ID와 key를 설정합니다.
 
-오버레이는 `solar-mini-4-5-preview`(Solar Mini 4.5)를 사용합니다. 프리뷰 모델이라
-Upstage가 이름을 바꾸거나 종료할 수 있습니다. key로 쓸 수 있는 ID는
-`GET https://api.upstage.ai/v1/models`로 확인하세요. 더 큰 호스팅 모델이 필요하면
-`solar-pro4`를 사용하세요.
+오버레이는 Solar Mini 4.5의 정식 버전인
+[`solar-mini-4-5`](https://console.upstage.ai/docs/models/solar-mini-4-5)를 사용합니다.
+정가는 100만 토큰당 입력 $0.10, 출력 $0.40입니다(2026년 12월 27일 확인). 더 큰 호스팅
+모델이 필요하면 `solar-pro-4`를 사용하세요. key로 쓸 수 있는 ID는
+`GET https://api.upstage.ai/v1/models`로 확인하세요.
 
 기존 릴리스에서는 기본값 `bootstrap.overwrite: false`가 PVC의 `config.yaml`을
 유지하므로, 오버레이를 업그레이드해도 저장된 모델은 바뀌지 않습니다.
-`model.default`는 Hermes에서 바꾸거나 그 파일을 직접 수정하세요.
+Pod에서 `hermes config set model.default solar-mini-4-5`를 실행하세요. 이전 오버레이가
+사용하던 `solar-mini-4-5-preview`는 이제 Upstage가 정식 버전으로 연결합니다. Argo CD
+예제가 사용하던 `solar-open2`는 Upstage가 [2026년 8월 12일에 API 제공을 종료](https://console.upstage.ai/docs/models/history)했습니다.
 
 [원본 YAML 열기](https://github.com/jyje/hermes-agent-helm/blob/main/charts/hermes-agent/values-upstage.yaml)
 

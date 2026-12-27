@@ -11,13 +11,9 @@
 config:
   model:
     provider: upstage
-    # Solar Mini 4.5 (preview): a small hosted model with tool calling. Preview
-    # IDs can change; list the current ones with GET /v1/models. For the
-    # larger hosted model use "solar-pro4". For Upstage's open-weight
-    # flagship (250B-A15B MoE, https://huggingface.co/upstage/Solar-Open2-250B)
-    # use "solar-open2": same provider, no other change needed. Verified
-    # working end-to-end: https://github.com/jyje/pilot-upstage-solar-open2/tree/main/02-hermes-agent-solar-open2
-    default: solar-mini-4-5-preview
+    # Solar Mini 4.5: a small hosted model with tool calling. For the larger
+    # hosted model use "solar-pro-4". List the current IDs with GET /v1/models.
+    default: solar-mini-4-5
   terminal:
     backend: local
 
