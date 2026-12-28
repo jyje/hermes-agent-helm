@@ -5,6 +5,52 @@ entries:
       artifacthub.io/category: ai-machine-learning
       artifacthub.io/changes: |
         - kind: "fixed"
+          description: "Fix(anthropic): Use Claude Sonnet 5.6 in the Anthropic examples Use `claude-sonnet-5-6` instead of `claude-sonnet-4-6` in the Anthropic, Anthropic and Discor..."
+        - kind: "fixed"
+          description: "Fix(codex): Use GPT-6 Luna in the OpenAI Codex example Use `gpt-6-luna` instead of `gpt-5.6-terra` in the OpenAI Codex overlay. It is the model that this cha..."
+        - kind: "fixed"
+          description: "Fix(deepinfra): Use DeepSeek V4.1 Flash in the DeepInfra example Use `deepseek-ai/DeepSeek-V4.1-Flash-1214` instead of `deepseek-ai/DeepSeek-V4-Flash` in the..."
+        - kind: "fixed"
+          description: "Fix(fireworks): Use GLM 5.3 Flash in the Fireworks example Use `accounts/fireworks/models/glm-5p3-flash` instead of `glm-5p2` in the Fireworks overlay. Firew..."
+        - kind: "fixed"
+          description: "Fix(moa): Use models that OpenRouter lists in the MoA example Use `qwen/qwen4-max` instead of `qwen/qwen3-max`, which OpenRouter no longer lists, and `anthro..."
+        - kind: "fixed"
+          description: "Fix(openai): Use GPT-6 Luna as the default model and in the OpenAI examples Use `gpt-6-luna` instead of `gpt-4o-mini` as the chart default, in every OpenAI-b..."
+        - kind: "fixed"
+          description: "Fix(upstage): Use the official Solar Mini 4.5 in the Upstage examples Use `solar-mini-4-5` instead of the deprecated `solar-mini-4-5-preview` in the Upstage..."
+      artifacthub.io/license: MIT
+    apiVersion: v2
+    appVersion: v1.1.1
+    created: "2026-12-28T00:50:12.309311803Z"
+    description: "\U0001F469\U0001F3FB\U0001F4BB Hermes Agent on Kubernetes - sign
+      in with Codex/Copilot, run agent teams, stay lightweight.  Run [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+      - a multi-provider LLM agent framework - on Kubernetes. Configure any provider
+      Hermes supports (OpenAI, Anthropic, Gemini, OpenRouter, NVIDIA, or any OpenAI-compatible
+      proxy such as LiteLLM/vLLM) entirely via values.yaml, with a built-in helm test
+      health check. "
+    digest: 51d6b8fadcd2df1fd487ece185aba6fddae139ef814cfd014985f3bec919ff74
+    home: https://github.com/jyje/hermes-agent-helm
+    icon: https://hermes-agent.nousresearch.com/docs/img/logo.png
+    keywords:
+    - hermes
+    - agent
+    - llm
+    - openai-compatible
+    maintainers:
+    - email: jyjeon@outlook.com
+      name: jyje
+    name: hermes-agent
+    sources:
+    - https://github.com/jyje/hermes-agent-helm
+    - https://github.com/NousResearch/hermes-agent
+    type: application
+    urls:
+    - https://jyje.github.io/hermes-agent-helm/hermes-agent-1.38.0.tgz
+    version: 1.38.0
+  - annotations:
+      artifacthub.io/category: ai-machine-learning
+      artifacthub.io/changes: |
+        - kind: "fixed"
           description: "Fix(examples): Discord collaboration pairs keep handing off on Hermes v1.0.0 and later Set `gateway.bot_loop_guard` in `values-multi-agent-collab.yaml` and t..."
         - kind: "changed"
           description: "Documentation(locales): The AppVersion badge in the translated chart READMEs is current again Show the Hermes version that the chart installs in the Korean,..."
@@ -2545,4 +2591,4 @@ entries:
     urls:
     - https://jyje.github.io/hermes-agent-helm/hermes-agent-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-27T02:23:42.73728115Z"
+generated: "2026-12-28T00:50:12.303046123Z"
