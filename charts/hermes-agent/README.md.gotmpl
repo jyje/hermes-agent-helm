@@ -779,6 +779,7 @@ reports the provider and the session cookies are `__Host-`, `Secure` and
 | The dashboard never listens | No auth provider is configured, so the gate fails closed. |
 | OIDC: `/auth/login` answers 503 | The issuer is wrong. The response body names the reason (`OIDC discovery returned 404 for ...`); a proxy with custom error pages can hide it, so query the Service directly. A trailing-slash difference in the issuer is tolerated. |
 | The identity provider says `Unregistered redirect_uri` (OIDC) or the portal says `redirect_uri_mismatch` (OAuth) | The external origin differs from what is registered. If you changed the host, see step 4. |
+| Sign-in works but saving a change or signing out returns 403 | The address in the browser differs from `dashboard.public_url`. See [Hermes v1.1.0](#hermes-v110). |
 | Sign-in works but the cookies are not `Secure` | No trusted proxy, a wrong address, or a `*.localhost` host (upstream treats loopback hosts as a development setup). Behind a host-network controller on an overlay CNI it can depend on which node the request enters: list the pod network as well (step 3). |
 | After enabling `networkPolicy` the Ingress times out, possibly only through some controllers | The policy denies all inbound traffic and the controller is not allowed. See step 7. |
 
@@ -1100,6 +1101,40 @@ volumes keep their `config.yaml` when `bootstrap.overwrite: false`: update the
 persisted provider/model configuration too, or intentionally reseed it after
 backing it up (see [Configuration model](#configuration-model)). This retires
 the anonymous example; it does not remove upstream's authenticated Nous support.
+
+### Hermes v1.1.0
+
+- **The dashboard now refuses changes made from an address it does not expect.**
+  When `dashboard.public_url` is set, signed-in writes from the browser,
+  including signing out, return 403 unless the scheme, host and port in the
+  address bar match it. Signing in and reading pages can still work, so the
+  problem may only show when you save something. The Webapp has its own setting,
+  `webapp.publicUrl`.
+- Check your setup if any of these apply:
+  - TLS ends in front of the Ingress and `ingress.tls` is empty. The chart then
+    derives an `http://` address while the browser uses `https://`.
+  - You changed the host while `bootstrap.overwrite` was `false`, so the volume
+    still holds the old address.
+  - The dashboard is served on a port other than 443 or 80 and the address does
+    not include it.
+  - You use an HTTPRoute with HTTPS and left `dashboard.publicUrl` empty. Hermes
+    then works the address out from proxy headers and can take it for `http://`.
+  - You open the dashboard through `kubectl port-forward` while an external
+    address is set. Use the external address to make changes.
+- To fix it, set the exact address the browser uses:
+
+```yaml
+dashboard:
+  publicUrl: https://hermes.example.com
+```
+
+  An existing volume keeps its old `config.yaml`. Either pass
+  `--set bootstrap.overwrite=true` for that one upgrade, after backing up runtime
+  edits, or run
+  `hermes config set dashboard.public_url https://hermes.example.com` in the Pod
+  and restart it.
+
+See the [official v1.1.0 notes](https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.0).
 
 ### Hermes v1.0.8
 

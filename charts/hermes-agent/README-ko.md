@@ -744,6 +744,7 @@ host나 `dashboard.*` 값을 바꾼 뒤의 `helm upgrade`는 파드에 **반영�
 | 대시보드가 리슨하지 않음 | 인증 provider가 없어 gate가 fail-closed 상태입니다. |
 | OIDC에서 `/auth/login`이 503 | issuer가 틀렸습니다. 응답 본문에 원인(`OIDC discovery returned 404 for ...`)이 있으며, 커스텀 오류 페이지를 쓰는 프록시는 이를 가릴 수 있으니 Service에 직접 요청하세요. issuer 끝 `/` 차이는 허용됩니다. |
 | identity provider가 `Unregistered redirect_uri`(OIDC), 포털이 `redirect_uri_mismatch`(OAuth) | 외부 origin이 등록한 값과 다릅니다. host를 바꿨다면 4단계를 보세요. |
+| 로그인은 되지만 변경 사항 저장이나 로그아웃이 403을 반환함 | 브라우저의 주소가 `dashboard.public_url`과 다릅니다. [Hermes v1.1.0](#hermes-v110)을 참고하세요. |
 | 로그인은 되는데 쿠키에 `Secure`가 없음 | 신뢰 프록시가 없거나 주소가 틀렸거나 `*.localhost` host입니다(업스트림은 loopback 호스트를 개발 환경으로 봅니다). overlay CNI의 host-network 컨트롤러 뒤에서는 요청이 들어온 노드에 따라 달라질 수 있으니 파드 네트워크도 넣으세요(3단계). |
 | `networkPolicy`를 켠 뒤 Ingress가 타임아웃되고, 일부 컨트롤러에서만 그럴 수도 있음 | 정책이 인바운드를 모두 막고 컨트롤러가 허용되지 않았습니다. 7단계를 보세요. |
 
@@ -1050,6 +1051,37 @@ Telegram 팀 예제에서는 `TELEGRAM_GROUP_ALLOWED_CHATS`도 뺐습니다. 이
 저장된 제공자·모델 설정도 수정하거나 백업 후 의도적으로 다시 시드해야 합니다
 ([설정 모델](#설정-모델) 참고). 익명 예제만 종료하며 업스트림의 인증된 Nous
 지원을 제거하는 것은 아닙니다.
+
+### Hermes v1.1.0
+
+- **이제 대시보드가 설정과 다른 주소에서 온 변경 요청을 거부합니다.**
+  `dashboard.public_url`이 설정되어 있으면, 로그인한 브라우저의 쓰기 요청(로그아웃
+  포함)은 주소창의 scheme, host, 포트가 이 값과 일치하지 않을 때 403을 받습니다.
+  로그인과 조회는 그대로 될 수 있어서 무언가를 저장할 때에야 문제가 드러나기도
+  합니다. Webapp은 별도 설정인 `webapp.publicUrl`을 사용합니다.
+- 다음 중 하나라도 해당하면 설정을 확인하세요.
+  - TLS가 Ingress 앞단에서 끝나고 `ingress.tls`가 비어 있는 경우. 브라우저는
+    `https://`를 쓰지만 차트는 `http://` 주소를 유도합니다.
+  - `bootstrap.overwrite`가 `false`인 상태에서 host를 바꾼 경우. 볼륨에 이전 주소가
+    남아 있습니다.
+  - 443이나 80이 아닌 포트로 대시보드를 제공하는데 주소에 포트가 없는 경우.
+  - HTTPS를 쓰는 HTTPRoute에서 `dashboard.publicUrl`을 비워 둔 경우. Hermes가 프록시 헤더로
+    주소를 추정하므로 `http://`로 판단할 수 있습니다.
+  - 외부 주소를 설정해 두고 `kubectl port-forward`로 접속하는 경우. 변경 작업은 외부
+    주소에서 하세요.
+- 브라우저에서 사용하는 주소를 그대로 지정하면 해결됩니다.
+
+```yaml
+dashboard:
+  publicUrl: https://hermes.example.com
+```
+
+  기존 볼륨에는 이전 `config.yaml`이 남아 있습니다. 런타임 편집을 백업한 뒤 그 업그레이드에
+  한 번만 `--set bootstrap.overwrite=true`를 주거나, Pod에서
+  `hermes config set dashboard.public_url https://hermes.example.com`을 실행하고 Pod를
+  재시작하세요.
+
+[공식 v1.1.0 노트](https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.0)를 참고하세요.
 
 ### Hermes v1.0.8
 
