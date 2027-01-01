@@ -96,6 +96,6 @@ jobs:
           # silently no-ops: the action logs "Unexpected input(s)" and skips
           # creating/updating the release PR instead of failing loudly.
           version-script: pnpm release:version
-          commit-message: "🚀 chore(release): propose chart v${{ steps.release-version.outputs.version }}"
+          commit-message: "🚀 release(hermes-agent): propose chart v${{ steps.release-version.outputs.version }}"
           pr-title: "🚀 release(hermes-agent): v${{ steps.release-version.outputs.version }}"
           github-token: ${{ steps.app-token.outputs.token }}

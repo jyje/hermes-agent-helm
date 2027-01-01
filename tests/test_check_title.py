@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -45,6 +46,16 @@ class CheckTitleTests(unittest.TestCase):
     def test_accepts_titles_that_automation_writes(self):
         for title in ("🚀 release(hermes-agent): v1.37.2", "🤖 ci(deps): bump x from 1 to 2"):
             self.assertEqual(run("--title", title)[0], 0, title)
+
+    def test_titles_written_in_workflows_and_scripts_follow_the_table(self):
+        written = []
+        for path in sorted((SCRIPT.parents[1]).rglob("*")):
+            if path.suffix in (".yaml", ".yml", ".py", ".mjs", ".sh") and path != SCRIPT:
+                for title in re.findall(r"""["']([^\w\s"'`$]+ [a-z]+(?:\([^)]*\))?: [^"'\n]+)["']""", path.read_text(encoding="utf-8")):
+                    written.append(title)
+                    self.assertEqual(run_commit(title + "\n")[0], 0, f"{path.name}: {title}")
+        self.assertTrue(any("propose chart" in title for title in written), written)
+        self.assertTrue(any("bump hermes-agent image" in title for title in written), written)
 
     def test_rejects_unknown_type_missing_domain_and_capital(self):
         for title in ("👷 ci(test): add a scenario", "🔧 update(chart): x", "✨ feat: x", "✨ feat(chart): Add x"):
