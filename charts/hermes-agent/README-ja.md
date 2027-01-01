@@ -463,6 +463,7 @@ Bitwarden Secrets Manager は起動時に `config.secrets.bitwarden` からプ�
 | ダッシュボードが待ち受けを始めない | 認証プロバイダーが設定されていないため、ゲートが安全側に停止しています。 |
 | OIDC: `/auth/login` が 503 を返す | issuer が誤っています。レスポンス本文に理由（`OIDC discovery returned 404 for ...`）が含まれます。独自のエラーページを持つプロキシでは隠れることがあるため、Service に直接問い合わせてください。issuer の末尾スラッシュの違いは許容されます。 |
 | ID プロバイダーが `Unregistered redirect_uri`（OIDC）、またはポータルが `redirect_uri_mismatch`（OAuth）を表示する | 外部オリジンが登録内容と異なります。ホストを変更した場合は手順 4 を参照してください。 |
+| ログインはできるが、変更の保存やログアウトで 403 が返る | ブラウザーのアドレスが `dashboard.public_url` と異なります。[Hermes v1.1.0](#hermes-v110) を参照してください。 |
 | ログインはできるが Cookie が `Secure` にならない | 信頼するプロキシがない、アドレスが誤っている、または `*.localhost` ホスト（上流はループバックのホストを開発環境として扱います）。オーバーレイ CNI 上のホストネットワークのコントローラーの背後では、リクエストが入るノードによって変わることがあります。Pod ネットワークも指定してください（手順 3）。 |
 | `networkPolicy` を有効にすると Ingress がタイムアウトする（一部のコントローラー経由のみの場合もある） | ポリシーがすべての受信を拒否し、コントローラーが許可されていません。手順 7 を参照してください。 |
 
@@ -654,6 +655,37 @@ Telegram チームのサンプルからは `TELEGRAM_GROUP_ALLOWED_CHATS` も削
 保存されたプロバイダー・モデル設定も更新するか、バックアップ後に意図的に
 再シードしてください（[設定モデル](#設定モデル)参照）。
 廃止するのは匿名利用のサンプルであり、上流の認証済み Nous サポートではありません。
+
+### Hermes v1.1.0
+
+- **ダッシュボードは、設定と異なるアドレスからの変更を拒否するようになりました。**
+  `dashboard.public_url` が設定されている場合、ログイン済みブラウザーからの書き込み
+  （ログアウトを含む）は、アドレスバーのスキーム、ホスト、ポートがこの値と一致しないと
+  403 になります。ログインや閲覧はそのまま動作することがあり、何かを保存するまで
+  気付かない場合があります。Webapp には別の設定 `webapp.publicUrl` を使います。
+- 次のいずれかに当てはまる場合は、設定を確認してください。
+  - TLS を Ingress の手前で終端し、`ingress.tls` が空である。ブラウザーは `https://` を
+    使いますが、チャートは `http://` のアドレスを導出します。
+  - `bootstrap.overwrite` が `false` のままホストを変更した。ボリュームに古いアドレスが
+    残っています。
+  - 443 と 80 以外のポートでダッシュボードを公開し、アドレスにポートを含めていない。
+  - HTTPS の HTTPRoute を使い、`dashboard.publicUrl` を空にしている。Hermes はプロキシの
+    ヘッダーからアドレスを推定するため、`http://` と判断することがあります。
+  - 外部アドレスを設定した状態で `kubectl port-forward` から開いている。変更は外部
+    アドレスから行ってください。
+- ブラウザーが使うアドレスを正確に設定すると解決します。
+
+```yaml
+dashboard:
+  publicUrl: https://hermes.example.com
+```
+
+  既存のボリュームには以前の `config.yaml` が残ります。実行時の変更をバックアップしてから
+  そのアップグレードに限り `--set bootstrap.overwrite=true` を指定するか、Pod で
+  `hermes config set dashboard.public_url https://hermes.example.com` を実行して Pod を
+  再起動してください。
+
+[公式の v1.1.0 ノート](https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.0)を参照してください。
 
 ### Hermes v1.0.8
 

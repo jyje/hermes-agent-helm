@@ -54,6 +54,8 @@ helm upgrade --install hermes-agent ./charts/hermes-agent \
 - **호스트와 인증서.** `ingress.hosts[0].host`, TLS 블록, cert-manager 발급자
   annotation을 설정하세요. `dashboard.publicUrl`은 첫 번째 host에서 유도되며
   (`ingress.tls`가 있으면 `https`), identity provider에 등록한 origin과 같아야 합니다.
+  Hermes v1.1.0부터는 브라우저의 주소와도 일치해야 하며, 다르면 변경 사항 저장과
+  로그아웃이 403을 반환합니다. TLS가 Ingress 앞단에서 끝난다면 직접 지정하세요.
 - **Identity provider.** OAuth: Nous Portal에서 대시보드를 등록하고 **Base URL**을 외부
   origin으로 설정하세요(`/auth/callback`은 포털이 붙입니다). OIDC: 리다이렉트 URI
   `https://<host>/auth/callback`으로 public PKCE 클라이언트를 등록하고 issuer와

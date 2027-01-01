@@ -462,6 +462,7 @@ Bitwarden Secrets Manager 在启动时通过 `config.secrets.bitwarden` 解析�
 | 仪表盘一直不监听 | 没有配置认证提供方，网关安全失败。 |
 | OIDC：`/auth/login` 返回 503 | issuer 错误。响应正文会写明原因（`OIDC discovery returned 404 for ...`）；带自定义错误页的代理可能会隐藏它，请直接访问 Service。issuer 末尾斜杠的差异可以容忍。 |
 | 身份提供方提示 `Unregistered redirect_uri`（OIDC），或门户提示 `redirect_uri_mismatch`（OAuth） | 外部源与注册内容不一致。如果修改过主机，请参见第 4 步。 |
+| 可以登录，但保存修改或退出登录时返回 403 | 浏览器中的地址与 `dashboard.public_url` 不一致。请参阅 [Hermes v1.1.0](#hermes-v110)。 |
 | 能登录但 Cookie 没有 `Secure` | 没有可信代理、地址错误，或使用了 `*.localhost` 主机（上游把回环主机视为开发环境）。在覆盖网络 CNI 上使用主机网络控制器时，结果可能取决于请求从哪个节点进入：请同时列出 Pod 网络（第 3 步）。 |
 | 启用 `networkPolicy` 后 Ingress 超时，可能只在经过部分控制器时出现 | 策略拒绝所有入站流量，而控制器未被允许。请参见第 7 步。 |
 
@@ -644,6 +645,33 @@ values 或 Secret 中将其移除。
 并配置自己的凭据。设置 `bootstrap.overwrite: false` 时，现有卷会保留
 `config.yaml`，因此还需要更新持久化的提供商和模型配置，或先备份再主动重新初始化
 （参阅[配置模型](#配置模型)）。本次移除的是匿名使用示例，并不移除上游已认证的 Nous 支持。
+
+### Hermes v1.1.0
+
+- **仪表盘现在会拒绝来自非预期地址的修改。** 设置了 `dashboard.public_url` 时，如果地址栏中的
+  协议、主机和端口与该值不一致，已登录浏览器的写入请求（包括退出登录）会返回 403。
+  登录和浏览页面可能仍然正常，因此问题可能在保存内容时才会出现。Webapp 使用单独的设置
+  `webapp.publicUrl`。
+- 如果符合以下任一情况，请检查您的配置：
+  - TLS 在 Ingress 之前终止，且 `ingress.tls` 为空。此时浏览器使用 `https://`，而 Chart
+    推导出的是 `http://` 地址。
+  - 在 `bootstrap.overwrite` 为 `false` 时修改过主机，卷中仍保留旧地址。
+  - 仪表盘使用 443 和 80 以外的端口，但地址中没有写明端口。
+  - 使用 HTTPS 的 HTTPRoute，并将 `dashboard.publicUrl` 留空。此时 Hermes 根据代理请求头
+    推断地址，可能会将其判断为 `http://`。
+  - 已设置外部地址，却通过 `kubectl port-forward` 打开仪表盘。请从外部地址进行修改。
+- 解决方法是设置浏览器实际使用的地址：
+
+```yaml
+dashboard:
+  publicUrl: https://hermes.example.com
+```
+
+  现有卷会保留旧的 `config.yaml`。请先备份运行时的修改，然后仅在那次升级时加上
+  `--set bootstrap.overwrite=true`；或者在 Pod 中运行
+  `hermes config set dashboard.public_url https://hermes.example.com`，再重启 Pod。
+
+参见[官方 v1.1.0 说明](https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.0)。
 
 ### Hermes v1.0.8
 

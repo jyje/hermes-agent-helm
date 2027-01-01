@@ -56,7 +56,9 @@ onto the volume.
 - **Host and certificate.** Set `ingress.hosts[0].host`, the TLS block, and a
   cert-manager issuer annotation. `dashboard.publicUrl` is derived from the first
   host (`https` once `ingress.tls` is set); it must equal the origin registered
-  with the identity provider.
+  with the identity provider. Since Hermes v1.1.0 it must also match the address
+  in the browser, or saving changes and signing out return 403. Set it yourself
+  if TLS ends in front of the Ingress.
 - **Identity provider.** OAuth: in the Nous Portal register the dashboard and set
   **Base URL** to the external origin; the portal appends `/auth/callback`. OIDC:
   register a public PKCE client with the redirect URI `https://<host>/auth/callback`
