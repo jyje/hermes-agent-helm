@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.39.0
+
+### Dependencies
+
+- [#559](https://github.com/jyje/hermes-agent-helm/pull/559) [`90792e7`](https://github.com/jyje/hermes-agent-helm/commit/90792e7eafe76c21aafd124b9815528ae3a18570) - thanks [@jyje-bot](https://github.com/apps/jyje-bot)! - Dependency(image): Update the default Hermes Agent image
+
+  Update the default Hermes Agent image to v1.1.2.
+
+### Documentation
+
+- [#560](https://github.com/jyje/hermes-agent-helm/pull/560) [`1549683`](https://github.com/jyje/hermes-agent-helm/commit/15496830b45aba31f245da545ec2e4c9c7264602) - Documentation(dashboard): Fix 403 errors when saving changes in the dashboard
+
+  Explain which setups return 403 on dashboard changes and sign-out since Hermes
+  v1.1.0, and how to correct `dashboard.publicUrl` on new and existing volumes.
+
 ## 1.38.0
 
 ### Fixes
